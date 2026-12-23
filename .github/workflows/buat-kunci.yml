@@ -1,0 +1,32 @@
+name: Buat Kunci
+
+# Jalanin SEKALI aja. Hasilnya kunci tanda tangan APK kamu.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  kunci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wajib repo private
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::Repo ini public. Ganti ke private dulu, biar kuncimu ga bisa diambil orang."
+          exit 1
+
+      - name: Bikin keystore
+        run: |
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore rvx.jks -storepass "$PASS" -keypass "$PASS" \
+            -alias rvx -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=RvxMusic"
+          mkdir kunci
+          base64 -w0 rvx.jks > kunci/KEYSTORE_B64.txt
+          printf '%s' "$PASS" > kunci/KEYSTORE_PASSWORD.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kunci-rahasia
+          path: kunci/
+          retention-days: 1
