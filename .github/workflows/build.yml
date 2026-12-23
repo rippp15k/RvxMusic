@@ -2,8 +2,8 @@ name: Build RvxMusic
 
 on:
   push:
-    paths:
-      - 'drop/**.zip'
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 permissions:
@@ -22,13 +22,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ambil zip terbaru dari folder drop
+      - name: Pakai zip di folder drop, atau source yang udah di-unzip
         run: |
           ZIP=""
           while IFS= read -r f; do
             if [ -f "$f" ]; then ZIP="$f"; break; fi
           done < <(git -c core.quotepath=false log --format= --name-only --diff-filter=AMR -- 'drop/*.zip')
-          [ -n "$ZIP" ] || { echo "::error::Ga ada file .zip di folder drop/"; exit 1; }
+          if [ -z "$ZIP" ]; then
+            [ -f settings.gradle.kts ] || { echo "::error::Ga ada zip di drop/ dan ga ada source di repo"; exit 1; }
+            echo "Pakai source di repo"
+            echo "PROJECT=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+            exit 0
+          fi
           echo "Pakai: $ZIP"
           mkdir "$RUNNER_TEMP/src"
           unzip -q "$ZIP" -d "$RUNNER_TEMP/src"
