@@ -974,7 +974,7 @@ fun SettingScreen(
                         )
                         // Android only: the launcher entry is an activity-alias the app switches, and
                         // Desktop keeps its packaged icon, so there currentAppIcon() is null and the row is gone.
-                        val appIcon: AppIconStyle? = null // RvxMusic ships one icon
+                        val appIcon = null as AppIconStyle? // RvxMusic ships one icon
                         appIcon?.let { current ->
                             val appIconOptions =
                                 listOf(
