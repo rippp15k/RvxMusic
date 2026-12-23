@@ -1,0 +1,125 @@
+name: Build RvxMusic
+
+on:
+  push:
+    paths:
+      - 'drop/**.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-rvxmusic
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ambil zip terbaru dari folder drop
+        run: |
+          ZIP=""
+          while IFS= read -r f; do
+            if [ -f "$f" ]; then ZIP="$f"; break; fi
+          done < <(git -c core.quotepath=false log --format= --name-only --diff-filter=AMR -- 'drop/*.zip')
+          [ -n "$ZIP" ] || { echo "::error::Ga ada file .zip di folder drop/"; exit 1; }
+          echo "Pakai: $ZIP"
+          mkdir "$RUNNER_TEMP/src"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/src"
+          SETTINGS=$(find "$RUNNER_TEMP/src" -maxdepth 4 -name settings.gradle.kts | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          [ -n "$SETTINGS" ] || { echo "::error::Zip ini bukan project Android (settings.gradle.kts ga ketemu)"; exit 1; }
+          echo "PROJECT=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Siapin memori dan Android SDK
+        run: |
+          sudo fallocate -l 8G /swapfile-rvx && sudo chmod 600 /swapfile-rvx
+          sudo mkswap /swapfile-rvx && sudo swapon /swapfile-rvx
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Isi kunci opsional (Last.fm, Discord)
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: |
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nDISCORD_CLIENT_ID=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$DISCORD_CLIENT_ID" > "$PROJECT/local.properties"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT"
+          bash ./gradlew :androidApp:assembleRelease --no-configuration-cache --stacktrace
+
+      - name: Tanda tangan APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          KS="$RUNNER_TEMP/rvx.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          else
+            echo "::warning::Secret KEYSTORE_B64 belum ada. APK ditandatangani kunci sementara, jadi ga bisa update di atas versi lama. Jalanin workflow 'Buat Kunci' dulu."
+            KEYSTORE_PASSWORD=sementara123
+            keytool -genkeypair -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+              -alias rvx -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=RvxMusic"
+          fi
+          export KEYSTORE_PASSWORD
+          mkdir out
+          shopt -s nullglob
+          for apk in "$PROJECT"/androidApp/build/outputs/apk/release/*.apk; do
+            name=$(basename "$apk" .apk); name=${name#androidApp-}; name=${name#app-}; name=${name%-unsigned}
+            name=${name%-release}
+            "$TOOLS/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+            "$TOOLS/apksigner" sign --ks "$KS" --ks-key-alias rvx \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+              --out "out/RvxMusic-$name.apk" "$RUNNER_TEMP/aligned.apk"
+            "$TOOLS/apksigner" verify "out/RvxMusic-$name.apk"
+          done
+          rm -f out/*.idsig "$KS"
+          ls -la out
+          [ -n "$(ls out/*.apk 2>/dev/null)" ] || { echo "::error::APK ga kebentuk"; exit 1; }
+
+      - name: Cek privasi APK
+        run: |
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          BAD='ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|READ_CONTACTS|GET_ACCOUNTS|READ_SMS|RECEIVE_SMS|SEND_SMS|READ_CALL_LOG|READ_PHONE_STATE|READ_PHONE_NUMBERS|AD_ID|QUERY_ALL_PACKAGES|MANAGE_EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|BIND_ACCESSIBILITY_SERVICE|PACKAGE_USAGE_STATS'
+          fail=0
+          for apk in out/*.apk; do
+            perms=$("$TOOLS/aapt2" dump permissions "$apk")
+            if echo "$perms" | grep -E "$BAD"; then echo "::error::$apk minta izin berbahaya (lihat di atas)"; fail=1; fi
+            if unzip -p "$apk" 'classes*.dex' | grep -aE 'Lio/sentry/|Lcom/google/firebase/analytics/|Lcom/google/firebase/crashlytics/' > /dev/null; then
+              echo "::error::$apk masih bawa SDK pelacak"; fail=1
+            fi
+          done
+          { echo '### Izin di APK'; echo '```'; echo "$perms"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RvxMusic-apk
+          path: out/*.apk
+
+      - name: Taruh di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" out/*.apk \
+            --title "RvxMusic build ${{ github.run_number }}" \
+            --notes "HP kebanyakan: pakai file arm64-v8a. Bingung: pakai universal."
