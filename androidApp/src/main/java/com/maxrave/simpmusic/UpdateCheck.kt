@@ -1,39 +1,209 @@
 package com.maxrave.simpmusic
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 private const val LATEST = "https://api.github.com/repos/rippp15k/RvxMusic/releases/latest"
-private const val PAGE = "https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"
+private const val APK = "https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"
+private const val ACTION = "com.rvx.music.INSTALL_STATUS"
+private const val RED = "#FA2D48"
 
-/** Offers a newer "build-N" release. Silent when offline or when this is not a CI build. */
+/** Offers a newer "build-N" release and installs it from inside the app. */
 fun Activity.checkRvxUpdate() {
     if (BuildConfig.RVX_BUILD <= 0) return
     Thread {
         val latest =
             runCatching {
-                val http = URL(LATEST).openConnection() as HttpURLConnection
-                http.connectTimeout = 10_000
-                http.readTimeout = 10_000
-                val body = http.inputStream.bufferedReader().use { it.readText() }
+                val body = open(LATEST).inputStream.bufferedReader().use { it.readText() }
                 JSONObject(body).getString("tag_name").removePrefix("build-").toInt()
             }.getOrNull() ?: return@Thread
         if (latest <= BuildConfig.RVX_BUILD) return@Thread
+        runOnUiThread { if (!isFinishing && !isDestroyed) showUpdate(latest) }
+    }.start()
+}
+
+private fun open(url: String) =
+    (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15_000
+        readTimeout = 30_000
+    }
+
+private fun Activity.showUpdate(build: Int) {
+    val dp = resources.displayMetrics.density
+    fun px(value: Int) = (value * dp).toInt()
+
+    fun rounded(color: String, radius: Int) =
+        GradientDrawable().apply {
+            setColor(Color.parseColor(color))
+            cornerRadius = radius * dp
+        }
+
+    fun label(value: String, size: Float, color: String) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(Color.parseColor(color))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, px(8))
+        }
+
+    val dialog = Dialog(this)
+    val status = label("Build $build sudah siap dipasang.", 14f, "#B8B8BE")
+    val bar =
+        ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(Color.parseColor(RED))
+            visibility = View.GONE
+        }
+    val update =
+        Button(this).apply {
+            text = "Update sekarang"
+            isAllCaps = false
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = rounded(RED, 26)
+            minHeight = px(52)
+        }
+    val later =
+        Button(this).apply {
+            text = "Nanti"
+            isAllCaps = false
+            setTextColor(Color.parseColor("#B8B8BE"))
+            background = null
+            minHeight = px(48)
+            setOnClickListener { dialog.dismiss() }
+        }
+    update.setOnClickListener {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            status.text = "Izinkan RvxMusic memasang update, lalu kembali dan ketuk lagi."
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return@setOnClickListener
+        }
+        update.isEnabled = false
+        update.alpha = 0.5f
+        bar.visibility = View.VISIBLE
+        status.text = "Mengunduh update..."
+        download(bar, status) {
+            update.isEnabled = true
+            update.alpha = 1f
+        }
+    }
+
+    val card =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(px(24), px(28), px(24), px(16))
+            background = rounded("#161618", 28)
+            addView(label("Update tersedia", 22f, "#FFFFFF"))
+            addView(status)
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = px(12) })
+            addView(update, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(later, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+    dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+    dialog.setContentView(card)
+    dialog.setCanceledOnTouchOutside(false)
+    dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    dialog.show()
+    dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), WRAP_CONTENT)
+}
+
+private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Unit) {
+    Thread {
+        val result =
+            runCatching {
+                val file = File(cacheDir, "update.apk")
+                val http = open(APK)
+                check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
+                val total = http.contentLengthLong
+                http.inputStream.use { input ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var copied = 0L
+                        var shown = -1
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            copied += read
+                            val percent = if (total > 0) (copied * 100 / total).toInt() else 0
+                            if (percent != shown) {
+                                shown = percent
+                                runOnUiThread {
+                                    bar.progress = percent
+                                    status.text = "Mengunduh update... $percent%"
+                                }
+                            }
+                        }
+                    }
+                }
+                install(applicationContext, file)
+            }
         runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
-            AlertDialog
-                .Builder(this)
-                .setTitle("Update tersedia")
-                .setMessage("RvxMusic build $latest sudah rilis.")
-                .setNegativeButton("Nanti", null)
-                .setPositiveButton("Unduh") { _, _ ->
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PAGE))) }
-                }.show()
+            done()
+            status.text =
+                if (result.isSuccess) "Konfirmasi pemasangan di layar." else "Update gagal. Cek internet lalu coba lagi."
         }
     }.start()
+}
+
+/** Android always asks the user to confirm before an app updates itself. */
+private fun install(context: Context, file: File) {
+    val receiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                val state = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+                if (state == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                    @Suppress("DEPRECATION")
+                    val confirm = (intent.extras as Bundle).getParcelable<Intent>(Intent.EXTRA_INTENT)
+                    confirm?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                } else {
+                    runCatching { c.unregisterReceiver(this) }
+                }
+            }
+        }
+    if (Build.VERSION.SDK_INT >= 33) {
+        context.registerReceiver(receiver, IntentFilter(ACTION), Context.RECEIVER_NOT_EXPORTED)
+    } else {
+        context.registerReceiver(receiver, IntentFilter(ACTION))
+    }
+    val installer = context.packageManager.packageInstaller
+    val id = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
+    installer.openSession(id).use { session ->
+        session.openWrite("base.apk", 0, file.length()).use { out ->
+            file.inputStream().use { it.copyTo(out) }
+            session.fsync(out)
+        }
+        val flags =
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        val callback = PendingIntent.getBroadcast(context, id, Intent(ACTION).setPackage(context.packageName), flags)
+        session.commit(callback.intentSender)
+    }
 }
