@@ -1,6 +1,7 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Kualitas audio bawaan naik ke sekitar 129 kbps
 - Layar masuk didesain ulang, lebih bersih
 - Impor playlist dari Spotify, Apple Music, YouTube Music, SoundCloud, dan Yandex lewat tombol Impor di Pustaka
 - Antrean tidak habis: lanjut otomatis dengan lagu serupa
