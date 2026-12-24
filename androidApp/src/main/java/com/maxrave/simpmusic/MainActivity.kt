@@ -125,15 +125,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     @ExperimentalFoundationApi
+    /** First run: pick the language, then offer the account screen. */
+    private fun chooseLanguageThenWelcome() {
+        val prefs = getSharedPreferences("language", MODE_PRIVATE)
+
+        fun welcome() {
+            if (WelcomeActivity.shouldShow(this)) startActivity(Intent(this, WelcomeActivity::class.java))
+        }
+        if (prefs.getBoolean("chosen", false)) {
+            welcome()
+            return
+        }
+        android.app.AlertDialog
+            .Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Pilih bahasa / Choose language")
+            .setCancelable(false)
+            .setItems(arrayOf("Bahasa Indonesia", "English")) { _, which ->
+                val code = if (which == 0) "id-ID" else "en-US"
+                prefs.edit().putBoolean("chosen", true).apply()
+                putString(SELECTED_LANGUAGE, code)
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code))
+                welcome()
+            }.show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WelcomeActivity.bind(this)
         val power = applicationContext.getSharedPreferences("power", MODE_PRIVATE)
         RvxPower.saver.value = power.getBoolean("saver", false)
         RvxPower.save = { power.edit().putBoolean("saver", it).apply() }
-        if (savedInstanceState == null && WelcomeActivity.shouldShow(this)) {
-            startActivity(Intent(this, WelcomeActivity::class.java))
-        }
+        if (savedInstanceState == null) chooseLanguageThenWelcome()
         if (savedInstanceState == null) checkRvxUpdate()
         loadKoinModules(
             module {

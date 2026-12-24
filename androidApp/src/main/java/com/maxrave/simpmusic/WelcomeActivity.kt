@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import androidx.appcompat.app.AppCompatDelegate
 import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.LinearLayout
@@ -33,6 +34,11 @@ import java.security.SecureRandom
 
 /** First-run screen: sign in with Google through Supabase (native Google ID token), or skip. */
 class WelcomeActivity : Activity() {
+    private fun t(
+        id: String,
+        en: String,
+    ) = if (AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("en")) en else id
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dp = resources.displayMetrics.density
@@ -48,7 +54,7 @@ class WelcomeActivity : Activity() {
 
         val login =
             Button(this).apply {
-                text = "Masuk dengan Google"
+                text = t("Masuk dengan Google", "Sign in with Google")
                 isAllCaps = false
                 textSize = 16f
                 setTextColor(Color.WHITE)
@@ -69,7 +75,7 @@ class WelcomeActivity : Activity() {
             }
         val skip =
             Button(this).apply {
-                text = "Lewati"
+                text = t("Lewati", "Skip")
                 isAllCaps = false
                 setTextColor(Color.parseColor("#FA2D48"))
                 background = null
@@ -90,7 +96,7 @@ class WelcomeActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 addView(art(R.drawable.welcome_art), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(text("Masuk supaya playlist kamu bisa disimpan di akunmu.", 15f, Color.LTGRAY))
+                addView(text(t("Masuk supaya playlist kamu bisa disimpan di akunmu.", "Sign in to keep your playlists in your account."), 15f, Color.LTGRAY))
                 addView(
                     login,
                     LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(margin, 0, margin, 0) },
@@ -111,12 +117,13 @@ class WelcomeActivity : Activity() {
     private fun confirmSkip() {
         AlertDialog
             .Builder(this)
-            .setTitle("Lewati login?")
+            .setTitle(t("Lewati login?", "Skip sign-in?"))
             .setMessage(
-                "Playlist hanya tersimpan di HP ini. Kalau aplikasi dihapus, data dibersihkan, " +
-                    "atau kamu ganti HP, playlist bisa hilang.",
-            ).setNegativeButton("Kembali", null)
-            .setPositiveButton("Tetap lewati") { _, _ -> done() }
+                t(
+"Playlist hanya tersimpan di HP ini. Kalau aplikasi dihapus, data dibersihkan, " +
+                    "atau kamu ganti HP, playlist bisa hilang.", "Playlists stay on this phone only and can be lost if the app is removed or you change phones."),
+            ).setNegativeButton(t("Kembali", "Back"), null)
+            .setPositiveButton(t("Tetap lewati", "Skip anyway")) { _, _ -> done() }
             .show()
     }
 

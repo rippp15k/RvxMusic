@@ -494,7 +494,7 @@ internal class DataStoreManagerImpl(
             .map { preferences ->
                 LyricsSourceOrder.read(
                     stored = preferences[LYRICS_SOURCES],
-                    mainProvider = preferences[LYRICS_PROVIDER] ?: SIMPMUSIC,
+                    mainProvider = preferences[LYRICS_PROVIDER] ?: LyricsSource.BETTER_LYRICS.id,
                     spotifyOn = preferences[SPOTIFY_LYRICS] == TRUE,
                 )
             }.distinctUntilChanged()
@@ -510,7 +510,7 @@ internal class DataStoreManagerImpl(
     }
 
     override val preferWordSyncedLyrics: Flow<Boolean> =
-        settingsDataStore.data.map { preferences -> preferences[LYRICS_PREFER_WORD_SYNC] == TRUE }.distinctUntilChanged()
+        settingsDataStore.data.map { preferences -> preferences[LYRICS_PREFER_WORD_SYNC] != FALSE }.distinctUntilChanged()
 
     override suspend fun setPreferWordSyncedLyrics(prefer: Boolean) {
         withContext(Dispatchers.IO) {

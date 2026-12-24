@@ -296,7 +296,6 @@ class SearchViewModel(
 
             try {
                 temp.addAll(song)
-                temp.addAll(video)
                 temp.addAll(album)
                 temp.addAll(playlist)
                 temp.addAll(featuredPlaylist)

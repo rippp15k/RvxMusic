@@ -54,7 +54,7 @@ object LyricsSourceOrder {
             LyricsSource.entries
                 .filter { source -> known.none { it.source == source } }
                 .sortedByDescending { untouched && it == main }
-                .map { LyricsSourceSetting(it, enabled = it != LyricsSource.YOUTUBE || (untouched && it == main)) }
+                .map { LyricsSourceSetting(it, enabled = untouched || it != LyricsSource.YOUTUBE) }
         return (known + added).map { if (it.source == LyricsSource.SPOTIFY) it.copy(enabled = spotifyOn) else it }
     }
 
