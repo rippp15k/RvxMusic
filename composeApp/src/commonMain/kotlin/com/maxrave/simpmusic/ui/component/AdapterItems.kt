@@ -260,6 +260,14 @@ fun HomeSectionHeader(
                         ),
             )
         }
+        // Brand accent bar in front of every shelf title.
+        Box(
+            Modifier
+                .padding(end = 10.dp)
+                .size(width = 4.dp, height = 24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
         Column(
             Modifier
                 .weight(1f),
@@ -1516,10 +1524,7 @@ fun ItemArtistChart(
                 )
                 Text(
                     text =
-                        subtitle ?: if (data.subscribers.contains(
-                                stringResource(Res.string.subscribers).replace("%1\$s ", ""),
-                            )
-                        ) {
+                        subtitle ?: if (listOf("subscriber", "pelanggan").any { data.subscribers.contains(it, ignoreCase = true) }) {
                             data.subscribers
                         } else {
                             stringResource(

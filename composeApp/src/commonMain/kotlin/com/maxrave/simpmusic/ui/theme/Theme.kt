@@ -57,7 +57,7 @@ private val LightAppColors =
 val LocalAppColors = staticCompositionLocalOf { DarkAppColors }
 
 /** The one corner every rounded artwork takes — covers, thumbnails, sleeves — as Spotify's 4dp. */
-val ArtworkShape = RoundedCornerShape(4.dp)
+val ArtworkShape = RoundedCornerShape(12.dp)
 
 /** True in dark theme. Provided by [AppTheme] so platform glass (blur/tint) can adapt reliably. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
@@ -108,7 +108,7 @@ val LocalSheetOverDarkScreen = staticCompositionLocalOf { false }
 
 /** RvxMusic dark palette: logo red on near-black (pure black when AMOLED). */
 private fun ColorScheme.withBrandDark(amoled: Boolean): ColorScheme {
-    val page = if (amoled) Color.Black else Color(0xFF0E0909)
+    val page = if (amoled) Color.Black else Color(0xFF0B0B0C)
     return copy(
         primary = Color(0xFFE8141C),
         onPrimary = Color.White,
@@ -121,19 +121,19 @@ private fun ColorScheme.withBrandDark(amoled: Boolean): ColorScheme {
         tertiary = Color(0xFFFF5A5A),
         onTertiary = Color(0xFF2B0003),
         background = page,
-        onBackground = Color(0xFFF5EDED),
+        onBackground = Color(0xFFF4F4F5),
         surface = page,
-        onSurface = Color(0xFFF5EDED),
-        surfaceVariant = Color(0xFF2A1D1D),
-        onSurfaceVariant = Color(0xFFC9B8B8),
+        onSurface = Color(0xFFF4F4F5),
+        surfaceVariant = Color(0xFF2A2A2E),
+        onSurfaceVariant = Color(0xFFB8B8BE),
         surfaceTint = Color(0xFFE8141C),
         surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF140D0D),
-        surfaceContainer = Color(0xFF191010),
-        surfaceContainerHigh = Color(0xFF221616),
-        surfaceContainerHighest = Color(0xFF2C1C1C),
-        outline = Color(0xFF8A7272),
-        outlineVariant = Color(0xFF3E2A2A),
+        surfaceContainerLow = Color(0xFF111113),
+        surfaceContainer = Color(0xFF161618),
+        surfaceContainerHigh = Color(0xFF1E1E21),
+        surfaceContainerHighest = Color(0xFF28282C),
+        outline = Color(0xFF7C7C84),
+        outlineVariant = Color(0xFF343438),
     )
 }
 

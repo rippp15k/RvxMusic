@@ -127,6 +127,7 @@ class MainActivity : AppCompatActivity() {
     @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WelcomeActivity.bind(this)
         if (savedInstanceState == null && WelcomeActivity.shouldShow(this)) {
             startActivity(Intent(this, WelcomeActivity::class.java))
         }

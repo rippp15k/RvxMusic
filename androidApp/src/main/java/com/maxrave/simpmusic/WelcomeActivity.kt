@@ -13,6 +13,8 @@ import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -42,11 +44,19 @@ class WelcomeActivity : Activity() {
                 text = "Masuk dengan Google"
                 isAllCaps = false
                 textSize = 16f
-                setTextColor(Color.BLACK)
-                minHeight = (52 * dp).toInt()
+                setTextColor(Color.WHITE)
+                minHeight = (56 * dp).toInt()
                 background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = 14 * dp
+                    setColor(Color.parseColor("#1A0406"))
+                    setStroke((2 * dp).toInt(), Color.parseColor("#FA2D48"))
+                    cornerRadius = 28 * dp
+                }
+                // Official Google "G" asset, shown once res/drawable-nodpi/google_g.png exists.
+                val logo = resources.getIdentifier("google_g", "drawable", packageName)
+                if (logo != 0) {
+                    val icon = getDrawable(logo)!!.apply { setBounds(0, 0, (24 * dp).toInt(), (24 * dp).toInt()) }
+                    setCompoundDrawables(icon, null, null, null)
+                    setPadding((24 * dp).toInt(), 0, (24 * dp).toInt(), 0)
                 }
                 setOnClickListener { openGoogle() }
             }
@@ -60,17 +70,33 @@ class WelcomeActivity : Activity() {
                 setOnClickListener { confirmSkip() }
             }
 
-        setContentView(
+        fun art(id: Int) =
+            ImageView(this).apply {
+                setImageResource(id)
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+
+        val margin = (24 * dp).toInt()
+        val column =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                fitsSystemWindows = true
-                setBackgroundColor(Color.BLACK)
-                setPadding((32 * dp).toInt(), 0, (32 * dp).toInt(), 0)
-                addView(text("RvxMusic", 34f, Color.WHITE))
-                addView(text("Masuk supaya playlist kamu bisa disimpan di akunmu.", 16f, Color.LTGRAY))
-                addView(login, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(art(R.drawable.welcome_art), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(text("Masuk supaya playlist kamu bisa disimpan di akunmu.", 15f, Color.LTGRAY))
+                addView(
+                    login,
+                    LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(margin, 0, margin, 0) },
+                )
                 addView(skip, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(art(R.drawable.welcome_bars), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }
+        setContentView(
+            ScrollView(this).apply {
+                fitsSystemWindows = true
+                isFillViewport = true
+                setBackgroundColor(Color.BLACK)
+                addView(column)
             },
         )
         handleRedirect(intent)
@@ -145,6 +171,7 @@ class WelcomeActivity : Activity() {
                             .putString("access_token", it.getString("access_token"))
                             .putString("refresh_token", it.getString("refresh_token"))
                             .apply()
+                        publish(this)
                         toast("Berhasil masuk")
                         done()
                     }.onFailure { toast("Login gagal, coba lagi (${it.message})") }
@@ -167,6 +194,35 @@ class WelcomeActivity : Activity() {
         private const val SEEN = "welcome_done"
 
         private fun prefs(context: Context) = context.getSharedPreferences("account", Context.MODE_PRIVATE)
+
+        /** Publishes the signed-in name, read from the stored Supabase token, to the shared UI. */
+        fun publish(context: Context) {
+            val token = prefs(context).getString("access_token", null)
+            RvxAccount.name.value =
+                token?.let {
+                    runCatching {
+                        val payload = String(Base64.decode(it.split(".")[1], Base64.URL_SAFE))
+                        val json = JSONObject(payload)
+                        json
+                            .optJSONObject("user_metadata")
+                            ?.optString("full_name")
+                            .orEmpty()
+                            .ifBlank { json.optString("email", "Akun Google") }
+                    }.getOrNull()
+                }
+        }
+
+        fun bind(context: Context) {
+            val app = context.applicationContext
+            RvxAccount.signIn = {
+                app.startActivity(Intent(app, WelcomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            RvxAccount.signOut = {
+                prefs(app).edit().remove("access_token").remove("refresh_token").apply()
+                publish(app)
+            }
+            publish(app)
+        }
 
         fun shouldShow(context: Context) = !prefs(context).getBoolean(SEEN, false)
     }

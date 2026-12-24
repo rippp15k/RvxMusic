@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 private const val LATEST = "https://api.github.com/repos/rippp15k/RvxMusic/releases/latest"
-private const val PAGE = "https://github.com/rippp15k/RvxMusic/releases/latest"
+private const val PAGE = "https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"
 
 /** Offers a newer "build-N" release. Silent when offline or when this is not a CI build. */
 fun Activity.checkRvxUpdate() {

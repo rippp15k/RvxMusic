@@ -865,19 +865,6 @@ fun SettingScreen(
                     ) {
                         val syncPeer = librarySyncState.peers.firstOrNull()
                         SettingItem(
-                            title =
-                                stringResource(
-                                    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
-                                ),
-                            subtitle =
-                                when {
-                                    getPlatform() != Platform.Android && getPlatform() != Platform.iOS -> stringResource(Res.string.login_sync_desktop_description)
-                                    syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
-                                    else -> stringResource(Res.string.login_sync_android_description)
-                                },
-                            onClick = { showLoginSyncDialog = true },
-                        )
-                        SettingItem(
                             title = stringResource(Res.string.library_sync_title),
                             subtitle =
                                 when {
@@ -1273,14 +1260,18 @@ fun SettingScreen(
             }
             item(key = "content") {
                 SettingGroup(title = stringResource(Res.string.content)) {
-                    SettingItem(
-                        title = stringResource(Res.string.youtube_account),
-                        subtitle = stringResource(Res.string.manage_your_youtube_accounts),
-                        onClick = {
-                            viewModel.getAllGoogleAccount()
-                            showYouTubeAccountDialog = true
-                        },
-                    )
+                    val rvxName by com.maxrave.simpmusic.RvxAccount.name.collectAsStateWithLifecycle()
+                        SettingItem(
+                            title = if (rvxName == null) "Masuk dengan Google" else "Keluar",
+                            subtitle = rvxName ?: "Akun RvxMusic",
+                            onClick = {
+                                if (rvxName == null) {
+                                    com.maxrave.simpmusic.RvxAccount.signIn()
+                                } else {
+                                    com.maxrave.simpmusic.RvxAccount.signOut()
+                                }
+                            },
+                        )
                     SettingItem(
                         title = stringResource(Res.string.language),
                         subtitle = SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US"),
@@ -2396,44 +2387,7 @@ fun SettingScreen(
                 }
             }
             item(key = "spotify") {
-                SettingGroup(title = stringResource(Res.string.spotify)) {
-                    SettingItem(
-                        // The title follows the state: a row that still reads "Log in" while logged in
-                        // gives no clue that tapping it signs you out.
-                        title =
-                            if (spotifyLoggedIn) {
-                                stringResource(Res.string.log_out_from_spotify)
-                            } else {
-                                stringResource(Res.string.log_in_to_spotify)
-                            },
-                        subtitle =
-                            if (spotifyLoggedIn) {
-                                stringResource(Res.string.logged_in)
-                            } else {
-                                stringResource(Res.string.intro_login_to_spotify)
-                            },
-                        onClick = {
-                            if (spotifyLoggedIn) {
-                                viewModel.confirmLogOut(
-                                    confirmLabel = runBlocking { getString(Res.string.log_out_from_spotify) },
-                                ) { viewModel.setSpotifyLogIn(false) }
-                            } else {
-                                navController.navigate(SpotifyLoginDestination)
-                            }
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_spotify_lyrics),
-                        subtitle = stringResource(Res.string.spotify_lyrícs_info),
-                        switch = (spotifyLyrics to { viewModel.setSpotifyLyrics(it) }),
-                        isEnable = spotifyLoggedIn,
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_canvas),
-                        subtitle = stringResource(Res.string.canvas_info),
-                        switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
-                        isEnable = spotifyLoggedIn,
-                    )
+                SettingGroup(title = "Tampilan lagu") {
                     // Sits with the canvas because it replaces it, but carries no isEnable: the two
                     // rows above need a Spotify session and this one needs no account at all, so
                     // gating it on spotifyLoggedIn would lock it away from the users it works for.

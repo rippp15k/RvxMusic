@@ -666,57 +666,8 @@ fun HomeScreen(
         )
     }
 
-    if (shouldShowLogInAlert) {
-        var doNotShowAgain by rememberSaveable {
-            mutableStateOf(false)
-        }
-        AlertDialog(
-            title = {
-                Text(stringResource(Res.string.warning))
-            },
-            text = {
-                Column {
-                    Text(text = stringResource(Res.string.log_in_warning))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    doNotShowAgain = !doNotShowAgain
-                                }.fillMaxWidth(),
-                    ) {
-                        Checkbox(
-                            checked = doNotShowAgain,
-                            onCheckedChange = {
-                                doNotShowAgain = it
-                            },
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(stringResource(Res.string.do_not_show_again))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.doneShowLogInAlert(doNotShowAgain)
-                    navController.navigate(LoginDestination)
-                }) {
-                    Text(stringResource(Res.string.go_to_log_in_page))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    viewModel.doneShowLogInAlert(doNotShowAgain)
-                }) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            },
-            onDismissRequest = {
-                viewModel.doneShowLogInAlert()
-            },
-        )
+    LaunchedEffect(shouldShowLogInAlert) {
+        if (shouldShowLogInAlert) viewModel.doneShowLogInAlert(true)
     }
 
     Box {
@@ -1213,8 +1164,9 @@ private fun HomeAccountButton(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Sign-out blanks the stored account name, so a blank name is the signed-out state.
-    val signedIn = !accountName.isNullOrBlank()
-    val displayName = if (signedIn) accountName.orEmpty() else stringResource(Res.string.guest)
+    val rvxName by com.maxrave.simpmusic.RvxAccount.name.collectAsStateWithLifecycle()
+    val signedIn = rvxName != null
+    val displayName = if (signedIn) rvxName.orEmpty() else stringResource(Res.string.guest)
     val hour = remember { now().time.hour }
     val greeting =
         stringResource(
@@ -1228,7 +1180,7 @@ private fun HomeAccountButton(
     Box {
         AccountAvatar(
             signedIn = signedIn,
-            thumbnailUrl = thumbnailUrl,
+            thumbnailUrl = null,
             // The Create pill's height, as Apple sizes an avatar like the glass buttons beside it.
             size = 44.dp,
             contentDescription = displayName,
@@ -1253,7 +1205,7 @@ private fun HomeAccountButton(
             ) {
                 AccountAvatar(
                     signedIn = signedIn,
-                    thumbnailUrl = thumbnailUrl,
+                    thumbnailUrl = null,
                     size = 40.dp,
                     contentDescription = null,
                 )
@@ -1274,14 +1226,14 @@ private fun HomeAccountButton(
                 Button(
                     onClick = {
                         menuOpen = false
-                        navController.navigate(LoginDestination)
+                        com.maxrave.simpmusic.RvxAccount.signIn()
                     },
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Text(stringResource(Res.string.log_in_to_YouTube), color = LocalContentColor.current)
+                    Text("Masuk dengan Google", color = LocalContentColor.current)
                 }
             }
         }

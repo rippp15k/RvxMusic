@@ -6,7 +6,7 @@
 
 **An Android music player that streams from YouTube Music, with synced lyrics, offline downloads, and no crash or usage reporting SDK.**
 
-<a href="https://github.com/rippp15k/RvxMusic/releases/latest"><img src="docs/download.svg" width="300" alt="Download Now"></a>
+<a href="https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"><img src="docs/download.svg" width="300" alt="Download Now"></a>
 
 <a href="https://github.com/rippp15k/RvxMusic/releases/latest"><img src="docs/get-it-on-github.svg" width="220" alt="Get it on GitHub"></a>
 
