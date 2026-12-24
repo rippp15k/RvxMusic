@@ -23,6 +23,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.File
@@ -31,6 +32,8 @@ import java.net.URL
 
 private const val LATEST = "https://api.github.com/repos/rippp15k/RvxMusic/releases/latest"
 private const val APK = "https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"
+private const val CHANGELOG = "https://raw.githubusercontent.com/rippp15k/RvxMusic/main/CHANGELOG.md"
+private const val CHANGELOG_PAGE = "https://github.com/rippp15k/RvxMusic/blob/main/CHANGELOG.md"
 private const val ACTION = "com.rvx.music.INSTALL_STATUS"
 private const val RED = "#FA2D48"
 
@@ -44,7 +47,20 @@ fun Activity.checkRvxUpdate() {
                 JSONObject(body).getString("tag_name").removePrefix("build-").toInt()
             }.getOrNull() ?: return@Thread
         if (latest <= BuildConfig.RVX_BUILD) return@Thread
-        runOnUiThread { if (!isFinishing && !isDestroyed) showUpdate(latest) }
+        // Entries of the newest section, shown as plain bullets.
+        val notes =
+            runCatching {
+                open(CHANGELOG)
+                    .inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+                    .substringAfter("\n## ")
+                    .substringBefore("\n## ")
+                    .lines()
+                    .filter { it.startsWith("- ") }
+                    .joinToString("\n") { "•  " + it.removePrefix("- ") }
+            }.getOrDefault("")
+        runOnUiThread { if (!isFinishing && !isDestroyed) showUpdate(latest, notes) }
     }.start()
 }
 
@@ -54,7 +70,10 @@ private fun open(url: String) =
         readTimeout = 30_000
     }
 
-private fun Activity.showUpdate(build: Int) {
+private fun Activity.showUpdate(
+    build: Int,
+    notes: String,
+) {
     val dp = resources.displayMetrics.density
     fun px(value: Int) = (value * dp).toInt()
 
@@ -74,7 +93,26 @@ private fun Activity.showUpdate(build: Int) {
         }
 
     val dialog = Dialog(this)
-    val status = label("Build $build sudah siap dipasang.", 14f, "#B8B8BE")
+    val version = "${BuildConfig.VERSION_NAME.substringBeforeLast('.')}.$build"
+    val status = label("Versi ${BuildConfig.VERSION_NAME}  →  $version", 14f, "#B8B8BE")
+    val changes =
+        label(notes.ifBlank { "Catatan perubahan tidak bisa dimuat." }, 14f, "#F4F4F5").apply {
+            gravity = Gravity.START
+            setLineSpacing(px(4).toFloat(), 1f)
+            setPadding(px(16), px(12), px(16), px(12))
+        }
+    val scroll =
+        ScrollView(this).apply {
+            background = rounded("#222226", 16)
+            addView(changes)
+        }
+    val full =
+        label("Lihat changelog lengkap ↗", 14f, RED).apply {
+            minHeight = px(44)
+            setOnClickListener {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CHANGELOG_PAGE))) }
+            }
+        }
     val bar =
         ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -123,6 +161,9 @@ private fun Activity.showUpdate(build: Int) {
             background = rounded("#161618", 28)
             addView(label("Update tersedia", 22f, "#FFFFFF"))
             addView(status)
+            val notesHeight = (resources.displayMetrics.heightPixels * 0.28f).toInt()
+            addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, notesHeight).apply { bottomMargin = px(4) })
+            addView(full, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = px(12) })
             addView(update, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(later, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

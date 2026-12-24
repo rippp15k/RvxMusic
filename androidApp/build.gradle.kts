@@ -26,13 +26,16 @@ android {
         applicationId = "com.rvx.music"
         minSdk = 26
         targetSdk = 36
+        // Every CI build is a new version: 2.8.<run number>, with a matching higher version code.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode =
             libs.versions.version.code
                 .get()
-                .toInt()
+                .toInt() + run
         versionName =
             libs.versions.version.name
                 .get()
+                .substringBeforeLast('.') + ".$run"
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
 

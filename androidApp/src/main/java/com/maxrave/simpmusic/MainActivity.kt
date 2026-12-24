@@ -124,7 +124,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    @ExperimentalFoundationApi
     /** First run: pick the language, then offer the account screen. */
     private fun chooseLanguageThenWelcome() {
         val prefs = getSharedPreferences("language", MODE_PRIVATE)
@@ -149,6 +148,7 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
 
+    @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WelcomeActivity.bind(this)
