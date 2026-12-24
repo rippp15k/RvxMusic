@@ -106,6 +106,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.single
@@ -1716,36 +1717,59 @@ internal class MediaServiceHandlerImpl(
 
     override fun getRelated(videoId: String) {
         if (queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZING) return
-        coroutineScope.launch {
-            songRepository.getRelatedData(videoId).collect { response ->
-                when (response) {
-                    is Resource.Success -> {
-                        loadMoreCatalog(response.data?.first?.toCollection(arrayListOf()) ?: arrayListOf())
+        coroutineScope.launch { appendRelated(videoId, allowFallback = true) }
+    }
+
+    /**
+     * Appends the radio of [videoId]. If it fails or brings nothing new, the radio of the song the
+     * listener has spent the most time on is used instead, so the queue does not run dry.
+     */
+    private suspend fun appendRelated(
+        videoId: String,
+        allowFallback: Boolean,
+    ) {
+        var needFallback = false
+        songRepository.getRelatedData(videoId).collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    val tracks = response.data?.first.orEmpty()
+                    val queued =
+                        queueData.value.data.listTracks
+                            .map { it.videoId }
+                            .toSet()
+                    if (allowFallback && tracks.all { it.videoId in queued }) {
+                        needFallback = true
+                    } else {
+                        loadMoreCatalog(tracks.toCollection(arrayListOf()))
                         _queueData.update {
-                            it.copy(
-                                data =
-                                    it.data.copy(
-                                        continuation = response.data?.second,
-                                    ),
-                            )
+                            it.copy(data = it.data.copy(continuation = response.data?.second))
                         }
                     }
+                }
 
-                    is Resource.Error -> {
-                        Logger.d("Check Related", "getRelated: ${response.message}")
+                is Resource.Error -> {
+                    Logger.d("Check Related", "getRelated: ${response.message}")
+                    if (allowFallback) {
+                        needFallback = true
+                    } else {
                         _queueData.update {
                             it.copy(
                                 queueState = QueueData.StateSource.STATE_INITIALIZED,
-                                data =
-                                    it.data.copy(
-                                        continuation = null,
-                                    ),
+                                data = it.data.copy(continuation = null),
                             )
                         }
                         reorderShuffledQueue(player.getCurrentMediaTimeLine())
                     }
                 }
             }
+        }
+        if (needFallback) {
+            val favorite =
+                songRepository
+                    .getMostPlayedSongs()
+                    .firstOrNull()
+                    ?.firstOrNull { it.videoId != videoId }
+            appendRelated(favorite?.videoId ?: videoId, allowFallback = false)
         }
     }
 

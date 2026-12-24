@@ -1,6 +1,7 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Antrean tidak habis: lanjut otomatis dengan lagu serupa
 - Popup update menampilkan versi dan catatan perubahan
 - Login Google langsung di dalam aplikasi dan backup playlist ke akun
 - Update diunduh dan dipasang dari dalam aplikasi
