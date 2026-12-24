@@ -1,0 +1,31 @@
+name: Apply Zip
+on:
+  push:
+    paths: ['drop/*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract, commit, build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          zips=(drop/*.zip)
+          [ ${#zips[@]} -eq 1 ] || { echo "::error::Harus ada tepat 1 zip di drop/"; exit 1; }
+          unzip -q "${zips[0]}" -d "$RUNNER_TEMP/src"
+          S=$(find "$RUNNER_TEMP/src" -maxdepth 4 -name settings.gradle.kts | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          [ -n "$S" ] || { echo "::error::Zip bukan source lengkap"; exit 1; }
+          rsync -a --delete --exclude=.git --exclude=.github --exclude=drop "$(dirname "$S")/" ./
+          rm "${zips[0]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply ${zips[0]}"
+          git push
+          gh workflow run build.yml --ref "$GITHUB_REF_NAME"

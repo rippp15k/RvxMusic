@@ -1,9 +1,6 @@
 name: Build RvxMusic
 
 on:
-  push:
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
 
 permissions:
