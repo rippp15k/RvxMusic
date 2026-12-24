@@ -1,10 +1,10 @@
 # RvxMusic: cara build dari HP
 
 ## Sekali doang (setup)
-1. Di github.com (pakai browser), bikin repo baru, **pilih Private**, centang "Add a README".
+1. Di github.com (pakai browser), bikin repo baru, **pilih Public** (biar cek update jalan), centang "Add a README".
 2. Add file > Create new file. Nama: `.github/workflows/build.yml`, paste isi `build.yml`, commit.
 3. Ulangi buat `.github/workflows/buat-kunci.yml`.
-4. Tab Actions > **Buat Kunci** > Run workflow. Abis selesai, download artifact `kunci-rahasia` (ilang dalam 1 hari).
+4. Bikin kunci dari Codespaces, jangan lewat workflow "Buat Kunci" (workflow itu cuma jalan di repo private).
 5. Settings > Secrets and variables > Actions > New repository secret:
    - `KEYSTORE_B64` = isi KEYSTORE_B64.txt
    - `KEYSTORE_PASSWORD` = isi KEYSTORE_PASSWORD.txt

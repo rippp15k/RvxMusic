@@ -40,6 +40,7 @@ class ApiService {
             })
         }
         install(CurlLogger) {
+            redactHeaders = setOf("Cookie", "Set-Cookie", "Authorization", "Client-Token")
             logger = { Logger.d("KizzyApi", it) }
         }
         install(HttpTimeout) {

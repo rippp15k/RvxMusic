@@ -75,6 +75,7 @@ class SpotifyClient {
                 level = LogLevel.ALL
             }
             install(CurlLogger) {
+                redactHeaders = setOf("Cookie", "Set-Cookie", "Authorization", "Client-Token")
                 logger = { Logger.DEFAULT.log(it) }
             }
             install(HttpSend) {

@@ -107,7 +107,7 @@ import simpmusic.composeapp.generated.resources.retry
 import kotlin.math.roundToInt
 
 // The colour DescriptionView gives links and timestamps; "N replies" and "Show more replies" are links too.
-private val LinkColor = Color(0xFF00B0FF)
+private val LinkColor = Color(0xFFFF5A5A)
 
 /**
  * YouTube Music's comments for the track playing. Opens half way and drags up to full height; the

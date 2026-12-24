@@ -1701,7 +1701,7 @@ fun NowPlayingBottomSheet(
                         // symbol is neutral, so the "done" state has to say the colour out loud.
                         iconColor =
                             if (uiState.songUIState.downloadState == DownloadState.STATE_DOWNLOADED) {
-                                Color(0xFF00A0CB)
+                                Color(0xFFFF3B3B)
                             } else {
                                 Color.Unspecified
                             },

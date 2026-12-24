@@ -172,6 +172,7 @@ class Ytmusic {
         HttpClient(getEngine()) {
             expectSuccess = true
             install(CurlLogger) {
+                redactHeaders = setOf("Cookie", "Set-Cookie", "Authorization", "Client-Token")
                 logger = { Logger.d(TAG, it) }
             }
             // Every rejected sign-in on this client lands in the app log in one place. Host and path

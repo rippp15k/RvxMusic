@@ -85,7 +85,7 @@ fun DescriptionView(
     var currentIndex = 0
     val style =
         SpanStyle(
-            color = Color(0xFF00B0FF),
+            color = Color(0xFFFF5A5A),
             fontWeight = FontWeight.Normal,
         )
     val combinedRegex = Regex("${timeRegex.pattern}|${urlRegex.pattern}")

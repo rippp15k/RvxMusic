@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="84" viewBox="0 0 300 84" role="img" aria-label="Download Now">
+<style>
+.ring{animation:pulse 1.8s ease-out infinite;transform-origin:150px 42px}
+.arrow{animation:drop 1.2s ease-in-out infinite}
+.shine{animation:shine 2.6s ease-in-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.09,1.28);opacity:0}}
+@keyframes drop{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+@keyframes shine{0%{transform:translateX(-90px)}60%,100%{transform:translateX(330px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.shine{display:none}}
+</style>
+<defs><clipPath id="c"><rect x="14" y="12" width="272" height="60" rx="30"/></clipPath></defs>
+<rect class="ring" x="14" y="12" width="272" height="60" rx="30" fill="none" stroke="#ff1a1a" stroke-width="3"/>
+<rect x="14" y="12" width="272" height="60" rx="30" fill="#c40000"/>
+<g clip-path="url(#c)"><path class="shine" d="M20 12h40l-22 60H-2z" fill="#fff" opacity=".22"/></g>
+<g class="arrow" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M56 27v24M46 42l10 10 10-10"/></g>
+<path d="M45 59h22" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<text x="170" y="50" text-anchor="middle" font-family="Segoe UI,Roboto,Helvetica,Arial,sans-serif" font-size="23" font-weight="700" fill="#fff">Download Now</text>
+</svg>

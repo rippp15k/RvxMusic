@@ -106,6 +106,37 @@ val LocalAppIsDark = staticCompositionLocalOf { true }
  */
 val LocalSheetOverDarkScreen = staticCompositionLocalOf { false }
 
+/** RvxMusic dark palette: logo red on near-black (pure black when AMOLED). */
+private fun ColorScheme.withBrandDark(amoled: Boolean): ColorScheme {
+    val page = if (amoled) Color.Black else Color(0xFF0E0909)
+    return copy(
+        primary = Color(0xFFE8141C),
+        onPrimary = Color.White,
+        primaryContainer = Color(0xFF5C0509),
+        onPrimaryContainer = Color(0xFFFFDAD6),
+        secondary = Color(0xFFFF8A84),
+        onSecondary = Color(0xFF3A0004),
+        secondaryContainer = Color(0xFF3D1214),
+        onSecondaryContainer = Color(0xFFFFDAD6),
+        tertiary = Color(0xFFFF5A5A),
+        onTertiary = Color(0xFF2B0003),
+        background = page,
+        onBackground = Color(0xFFF5EDED),
+        surface = page,
+        onSurface = Color(0xFFF5EDED),
+        surfaceVariant = Color(0xFF2A1D1D),
+        onSurfaceVariant = Color(0xFFC9B8B8),
+        surfaceTint = Color(0xFFE8141C),
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF140D0D),
+        surfaceContainer = Color(0xFF191010),
+        surfaceContainerHigh = Color(0xFF221616),
+        surfaceContainerHighest = Color(0xFF2C1C1C),
+        outline = Color(0xFF8A7272),
+        outlineVariant = Color(0xFF3E2A2A),
+    )
+}
+
 /** Parses "RRGGBB" or "AARRGGBB" (optionally "#"-prefixed) into a [Color]; null if malformed. */
 fun parseThemeColorHex(hex: String): Color? {
     val clean = hex.trim().removePrefix("#")
@@ -179,6 +210,9 @@ fun AppTheme(
         } else {
             seed
         }
+    // RvxMusic: the default theme stays true to the red-on-black logo.
+    val isBrand = themeColorSource == DataStoreManager.THEME_COLOR_DEFAULT
+    val style = if (isBrand) PaletteStyle.Fidelity else PaletteStyle.TonalSpot
     // Light pins the neutrals to a neutral-grey ramp (the seed otherwise tints them warm/cream);
     // dark keeps the generated neutrals as they are.
     val colorScheme =
@@ -188,8 +222,14 @@ fun AppTheme(
                 isDark = isDark,
                 // AMOLED theme: MaterialKolor pins background/surface to #000 and onBackground/onSurface to #FFF.
                 isAmoled = isAmoled,
-                style = PaletteStyle.TonalSpot,
-                modifyColorScheme = { cs -> if (isDark) cs else cs.withNeutralLightSurfaces() },
+                style = style,
+                modifyColorScheme = { cs ->
+                    when {
+                        !isDark -> cs.withNeutralLightSurfaces()
+                        isBrand -> cs.withBrandDark(isAmoled)
+                        else -> cs
+                    }
+                },
             )
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]). Resolve their scheme
     // once here instead of letting every such subtree build a palette of its own.
@@ -200,7 +240,8 @@ fun AppTheme(
             rememberDynamicColorScheme(
                 seedColor = seedColor,
                 isDark = true,
-                style = PaletteStyle.TonalSpot,
+                style = style,
+                modifyColorScheme = { cs -> if (isBrand) cs.withBrandDark(false) else cs },
             )
         }
     SystemBarAppearanceEffect(isDark)

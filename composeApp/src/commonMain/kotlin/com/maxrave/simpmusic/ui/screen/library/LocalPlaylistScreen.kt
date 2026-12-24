@@ -662,7 +662,7 @@ fun LocalPlaylistScreen(
                                                                     Brush.linearGradient(
                                                                         colors =
                                                                             listOf(
-                                                                                Color(0xFF4C82EF),
+                                                                                Color(0xFF8B0000),
                                                                                 Color(0xFFD96570),
                                                                             ),
                                                                         start = Offset(offsetDraw, 0f),
@@ -891,7 +891,7 @@ fun LocalPlaylistScreen(
                                                                 ) {
                                                                     Icon(
                                                                         painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                        tint = Color(0xFF00A0CB),
+                                                                        tint = Color(0xFFFF3B3B),
                                                                         contentDescription = "",
                                                                         modifier = Modifier.size(22.dp),
                                                                     )
@@ -994,7 +994,7 @@ fun LocalPlaylistScreen(
                                                                 Brush.linearGradient(
                                                                     colors =
                                                                         listOf(
-                                                                            Color(0xFF4C82EF),
+                                                                            Color(0xFF8B0000),
                                                                             Color(0xFFD96570),
                                                                         ),
                                                                     start = Offset(offsetDraw, 0f),
@@ -1138,7 +1138,7 @@ fun LocalPlaylistScreen(
                                                         ) {
                                                             Icon(
                                                                 painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                tint = Color(0xFF00A0CB),
+                                                                tint = Color(0xFFFF3B3B),
                                                                 contentDescription = "",
                                                                 modifier = Modifier.size(22.dp),
                                                             )

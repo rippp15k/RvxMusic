@@ -96,6 +96,7 @@ import simpmusic.composeapp.generated.resources.browser_login_youtube
 import simpmusic.composeapp.generated.resources.spotify
 import simpmusic.composeapp.generated.resources.loading
 import simpmusic.composeapp.generated.resources.log_in
+import simpmusic.composeapp.generated.resources.login_privacy_note
 import simpmusic.composeapp.generated.resources.login_failed
 import simpmusic.composeapp.generated.resources.login_success
 
@@ -217,6 +218,12 @@ fun LoginScreen(
                     )
                 }
             } else {
+                Text(
+                    text = stringResource(Res.string.login_privacy_note),
+                    style = typo().bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
                 // WebView for YouTube Music login, unchanged on Android.
                 PlatformWebView(
                     state,

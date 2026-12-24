@@ -127,6 +127,10 @@ class MainActivity : AppCompatActivity() {
     @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && WelcomeActivity.shouldShow(this)) {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+        }
+        if (savedInstanceState == null) checkRvxUpdate()
         loadKoinModules(
             module {
                 single<AppCompatActivity> { this@MainActivity }

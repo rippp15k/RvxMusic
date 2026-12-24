@@ -295,25 +295,13 @@ class SearchViewModel(
             job7.join()
 
             try {
-                if (artist.size >= 3) {
-                    for (i in 0..2) {
-                        temp += artist[i]
-                    }
-                    temp.addAll(song)
-                    temp.addAll(video)
-                    temp.addAll(album)
-                    temp.addAll(playlist)
-                    temp.addAll(featuredPlaylist)
-                    temp.addAll(podcast)
-                } else {
-                    temp.addAll(artist)
-                    temp.addAll(song)
-                    temp.addAll(video)
-                    temp.addAll(album)
-                    temp.addAll(playlist)
-                    temp.addAll(featuredPlaylist)
-                    temp.addAll(podcast)
-                }
+                temp.addAll(song)
+                temp.addAll(video)
+                temp.addAll(album)
+                temp.addAll(playlist)
+                temp.addAll(featuredPlaylist)
+                temp.addAll(podcast)
+                temp.addAll(artist)
 
                 _searchScreenState.update { state ->
                     state.copy(

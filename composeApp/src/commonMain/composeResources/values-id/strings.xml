@@ -1195,4 +1195,5 @@
     <string name="app_icon_minimalism_dark">Minimalis gelap</string>
     <string name="app_icon_pixel">Piksel</string>
     <string name="app_icon_close_warning">Mengganti ikon aplikasi akan menutup aplikasi. Buka lagi dari ikon baru. Anda yakin?</string>
+    <string name="login_privacy_note">Login itu opsional: cari dan putar lagu bisa tanpa login. Halaman ini halaman login asli Google. Cookie sesi disimpan di HP ini. Kalau ragu, pakai akun Google cadangan.</string>
 </resources>

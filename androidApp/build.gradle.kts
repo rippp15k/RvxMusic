@@ -21,6 +21,8 @@ android {
     }
 
     defaultConfig {
+        // GitHub Actions run number, matches the "build-N" release tag.
+        buildConfigField("int", "RVX_BUILD", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         applicationId = "com.rvx.music"
         minSdk = 26
         targetSdk = 36
