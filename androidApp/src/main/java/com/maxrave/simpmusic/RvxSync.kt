@@ -63,7 +63,7 @@ object RvxSync {
         playlists: LocalPlaylistRepository,
         songs: SongRepository,
     ) {
-        val token = refresh(context)
+        val token = accessToken(context)
         val state = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
         val known = state.getStringSet("known", emptySet()).orEmpty()
         val local = playlists.getAllLocalPlaylists().first().distinctBy { it.title }
@@ -151,7 +151,8 @@ object RvxSync {
     }
 
     /** Access tokens expire after an hour; trade the refresh token for a new pair. */
-    private fun refresh(context: Context): String {
+    @Synchronized
+    fun accessToken(context: Context): String {
         val prefs = account(context)
         val token = checkNotNull(prefs.getString("refresh_token", null)) { "signed out" }
         val json =
@@ -166,7 +167,7 @@ object RvxSync {
         return json.getString("access_token")
     }
 
-    private fun request(
+    fun request(
         method: String,
         path: String,
         token: String?,
@@ -175,7 +176,7 @@ object RvxSync {
         val http = URL(BASE + path).openConnection() as HttpURLConnection
         http.requestMethod = method
         http.connectTimeout = 15_000
-        http.readTimeout = 15_000
+        http.readTimeout = 45_000
         http.setRequestProperty("apikey", KEY)
         http.setRequestProperty("Content-Type", "application/json")
         token?.let { http.setRequestProperty("Authorization", "Bearer $it") }

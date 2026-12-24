@@ -1,6 +1,8 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Layar masuk didesain ulang, lebih bersih
+- Impor playlist dari Spotify, Apple Music, YouTube Music, SoundCloud, dan Yandex lewat tombol Impor di Pustaka
 - Antrean tidak habis: lanjut otomatis dengan lagu serupa
 - Popup update menampilkan versi dan catatan perubahan
 - Login Google langsung di dalam aplikasi dan backup playlist ke akun

@@ -149,7 +149,7 @@
     <string name="title">Judul</string>
     <string name="custom_order">Urutan khusus</string>
     <string name="album">Album</string>
-    <string name="youtube_url">URL YouTube</string>
+    <string name="youtube_url">Tautan</string>
     <string name="download_url">URL Unduhan</string>
     <string name="now_playing">Sedang Diputar</string>
     <string name="queue">Antrean</string>
@@ -805,10 +805,10 @@
     <string name="import_playlists_from_other_apps">Impor daftar putar dari aplikasi lain</string>
     <string name="import_data_intro">Impor memasukkan playlist yang dikonversi dari Spotify, Apple Music, atau aplikasi klien YT Music lain, termasuk playlist dan album dari tautan Spotify atau Apple Music.\nAlat konversi: https://www.simpmusic.org/tools\nDi RvxMusic, hanya file playlist dalam format kami sendiri yang bisa diimpor</string>
     <string name="import_reading_file">Membaca file…</string>
-    <string name="import_progress_matching">Mencari lagu di YouTube Music: %1$d dari %2$d</string>
+    <string name="import_progress_matching">Mencari lagu: %1$d dari %2$d</string>
     <string name="import_progress_songs">%1$d dari %2$d lagu</string>
     <string name="import_result">Membuat %1$d daftar putar dan mengimpor %2$d lagu.</string>
-    <string name="import_result_not_found">%1$d lagu tidak ditemukan di YouTube Music dan dilewati.</string>
+    <string name="import_result_not_found">%1$d lagu tidak ditemukan dan dilewati.</string>
     <string name="import_result_skipped">%1$d entri dilewati karena lagunya tidak ada di file.</string>
     <string name="import_failed">Impor gagal</string>
     <string name="import_invalid_file">File ini bukan file impor RvxMusic yang valid. Konversikan pustaka Anda di simpmusic.org terlebih dahulu.</string>

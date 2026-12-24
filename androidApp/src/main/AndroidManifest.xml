@@ -83,6 +83,11 @@
         tools:targetApi="tiramisu">
 
         <activity
+            android:name=".ImportActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <activity
             android:name=".WelcomeActivity"
             android:exported="false"
             android:launchMode="singleTask"

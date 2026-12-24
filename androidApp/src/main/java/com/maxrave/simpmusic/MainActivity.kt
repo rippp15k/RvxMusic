@@ -152,6 +152,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WelcomeActivity.bind(this)
+        RvxAccount.importPlaylist = {
+            applicationContext.startActivity(
+                Intent(applicationContext, ImportActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
         val power = applicationContext.getSharedPreferences("power", MODE_PRIVATE)
         RvxPower.saver.value = power.getBoolean("saver", false)
         RvxPower.save = { power.edit().putBoolean("saver", it).apply() }

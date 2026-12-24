@@ -501,6 +501,9 @@ fun LibraryScreen(
             // The Library bar had no actions slot at all — added for the Listen Together entry,
             // which the design canvas puts on Home AND Library.
             actions = {
+                androidx.compose.material3.TextButton(onClick = { com.maxrave.simpmusic.RvxAccount.importPlaylist() }) {
+                    Text("Impor")
+                }
                 ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
             },
         )

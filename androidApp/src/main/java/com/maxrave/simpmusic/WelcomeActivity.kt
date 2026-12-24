@@ -5,16 +5,17 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import androidx.appcompat.app.AppCompatDelegate
 import android.widget.ImageView
-import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -57,12 +58,12 @@ class WelcomeActivity : Activity() {
                 text = t("Masuk dengan Google", "Sign in with Google")
                 isAllCaps = false
                 textSize = 16f
-                setTextColor(Color.WHITE)
-                minHeight = (56 * dp).toInt()
+                setTextColor(Color.parseColor("#1F1F1F"))
+                typeface = Typeface.DEFAULT_BOLD
+                minHeight = (52 * dp).toInt()
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1A0406"))
-                    setStroke((2 * dp).toInt(), Color.parseColor("#FA2D48"))
-                    cornerRadius = 28 * dp
+                    setColor(Color.WHITE)
+                    cornerRadius = 26 * dp
                 }
                 // Official Google "G" asset, shown once res/drawable-nodpi/google_g.png exists.
                 val logo = resources.getIdentifier("google_g", "drawable", packageName)
@@ -77,39 +78,38 @@ class WelcomeActivity : Activity() {
             Button(this).apply {
                 text = t("Lewati", "Skip")
                 isAllCaps = false
-                setTextColor(Color.parseColor("#FA2D48"))
+                setTextColor(Color.WHITE)
                 background = null
                 minHeight = (48 * dp).toInt()
                 setOnClickListener { confirmSkip() }
             }
 
-        fun art(id: Int) =
-            ImageView(this).apply {
-                setImageResource(id)
-                adjustViewBounds = true
-                scaleType = ImageView.ScaleType.FIT_CENTER
-            }
+        fun left(view: TextView) = view.apply { gravity = Gravity.START }
 
-        val margin = (24 * dp).toInt()
-        val column =
+        // Calm, type-led layout: mark at the top, message and actions within thumb reach.
+        setContentView(
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                addView(art(R.drawable.welcome_art), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(text(t("Masuk supaya playlist kamu bisa disimpan di akunmu.", "Sign in to keep your playlists in your account."), 15f, Color.LTGRAY))
-                addView(
-                    login,
-                    LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(margin, 0, margin, 0) },
-                )
-                addView(skip, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                addView(art(R.drawable.welcome_bars), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-        setContentView(
-            ScrollView(this).apply {
                 fitsSystemWindows = true
-                isFillViewport = true
-                setBackgroundColor(Color.BLACK)
-                addView(column)
+                setBackgroundColor(Color.parseColor("#0B0B0C"))
+                setPadding((28 * dp).toInt(), (32 * dp).toInt(), (28 * dp).toInt(), (20 * dp).toInt())
+                addView(
+                    ImageView(this@WelcomeActivity).apply { setImageDrawable(applicationInfo.loadIcon(packageManager)) },
+                    LinearLayout.LayoutParams((56 * dp).toInt(), (56 * dp).toInt()),
+                )
+                addView(View(this@WelcomeActivity), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                addView(left(text(t("Musik kamu,\ndi satu tempat.", "Your music,\nin one place."), 34f, Color.WHITE)))
+                addView(
+                    left(
+                        text(
+                            t("Masuk supaya playlist kamu tersimpan.", "Sign in to keep your playlists."),
+                            15f,
+                            Color.parseColor("#B8B8BE"),
+                        ),
+                    ),
+                )
+                addView(login, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(skip, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             },
         )
     }

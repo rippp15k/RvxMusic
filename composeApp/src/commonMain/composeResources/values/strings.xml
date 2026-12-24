@@ -151,7 +151,7 @@
     <string name="title">Title</string>
     <string name="custom_order">Custom order</string>
     <string name="album">Album</string>
-    <string name="youtube_url">YouTube URL</string>
+    <string name="youtube_url">Link</string>
     <string name="download_url">Download URL</string>
     <string name="now_playing">Now Playing</string>
     <string name="queue">Queue</string>
@@ -860,10 +860,10 @@
     <string name="import_playlists_from_other_apps">Import playlists from another app</string>
     <string name="import_data_intro">Import brings in playlists converted from Spotify, Apple Music or another YT Music client app, including playlists and albums from a Spotify or Apple Music link.\nConverting tool: https://www.simpmusic.org/tools\nIn RvxMusic, only playlist files in our own format can be imported</string>
     <string name="import_reading_file">Reading file…</string>
-    <string name="import_progress_matching">Finding songs on YouTube Music: %1$d of %2$d</string>
+    <string name="import_progress_matching">Finding songs: %1$d of %2$d</string>
     <string name="import_progress_songs">%1$d of %2$d songs</string>
     <string name="import_result">Created %1$d playlists and imported %2$d songs.</string>
-    <string name="import_result_not_found">%1$d songs were not found on YouTube Music and were left out.</string>
+    <string name="import_result_not_found">%1$d songs were not found and were left out.</string>
     <string name="import_result_skipped">%1$d entries were skipped because their song was missing from the file.</string>
     <string name="import_failed">Import failed</string>
     <string name="import_invalid_file">This file is not a valid RvxMusic import file. Convert your library at simpmusic.org first.</string>
