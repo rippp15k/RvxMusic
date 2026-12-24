@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.view.Gravity
@@ -18,13 +17,21 @@ import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-/** First-run screen: sign in with Google through Supabase (OAuth PKCE), or skip. */
+/** First-run screen: sign in with Google through Supabase (native Google ID token), or skip. */
 class WelcomeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,12 +106,6 @@ class WelcomeActivity : Activity() {
                 addView(column)
             },
         )
-        handleRedirect(intent)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleRedirect(intent)
     }
 
     private fun confirmSkip() {
@@ -119,39 +120,43 @@ class WelcomeActivity : Activity() {
             .show()
     }
 
+    /** Google's native account picker, then the ID token is exchanged for a Supabase session. */
     private fun openGoogle() {
-        val flags = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
-        val verifier = Base64.encodeToString(ByteArray(48).also { SecureRandom().nextBytes(it) }, flags)
-        val challenge =
-            Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), flags)
-        prefs(this).edit().putString("verifier", verifier).apply()
-        val url =
-            Uri
-                .parse("$SUPABASE_URL/auth/v1/authorize")
-                .buildUpon()
-                .appendQueryParameter("provider", "google")
-                .appendQueryParameter("redirect_to", REDIRECT)
-                .appendQueryParameter("code_challenge", challenge)
-                .appendQueryParameter("code_challenge_method", "s256")
-                .build()
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
-            .onFailure { toast("Tidak ada browser di HP ini") }
+        val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        val hashed =
+            MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
+        val option = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).setNonce(hashed).build()
+        CredentialManager.create(this).getCredentialAsync(
+            this,
+            GetCredentialRequest.Builder().addCredentialOption(option).build(),
+            null,
+            mainExecutor,
+            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                override fun onResult(result: GetCredentialResponse) {
+                    val credential = result.credential
+                    if (credential is CustomCredential &&
+                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                    ) {
+                        exchange(GoogleIdTokenCredential.createFrom(credential.data).idToken, raw)
+                    } else {
+                        toast("Login gagal, coba lagi")
+                    }
+                }
+
+                override fun onError(e: GetCredentialException) {
+                    toast("Login batal atau gagal: ${e.message}")
+                }
+            },
+        )
     }
 
-    private fun handleRedirect(intent: Intent?) {
-        val data = intent?.data ?: return
-        if (!data.toString().startsWith(REDIRECT)) return
-        val code = data.getQueryParameter("code")
-        val verifier = prefs(this).getString("verifier", null)
-        if (code == null || verifier == null) {
-            toast("Login dibatalkan")
-            return
-        }
+    private fun exchange(idToken: String, nonce: String) {
         Thread {
             val result =
                 runCatching {
-                    val body = JSONObject().put("auth_code", code).put("code_verifier", verifier).toString()
-                    val http = URL("$SUPABASE_URL/auth/v1/token?grant_type=pkce").openConnection() as HttpURLConnection
+                    val body =
+                        JSONObject().put("provider", "google").put("id_token", idToken).put("nonce", nonce).toString()
+                    val http = URL("$SUPABASE_URL/auth/v1/token?grant_type=id_token").openConnection() as HttpURLConnection
                     http.requestMethod = "POST"
                     http.connectTimeout = 15_000
                     http.readTimeout = 15_000
@@ -167,11 +172,11 @@ class WelcomeActivity : Activity() {
                     .onSuccess {
                         prefs(this)
                             .edit()
-                            .remove("verifier")
                             .putString("access_token", it.getString("access_token"))
                             .putString("refresh_token", it.getString("refresh_token"))
                             .apply()
                         publish(this)
+                        RvxSync.start(this)
                         toast("Berhasil masuk")
                         done()
                     }.onFailure { toast("Login gagal, coba lagi (${it.message})") }
@@ -190,7 +195,7 @@ class WelcomeActivity : Activity() {
         // Both are public values by design; table access is protected by row level security.
         private const val SUPABASE_URL = "https://gnvrbxlsycdlapypeygs.supabase.co"
         private const val SUPABASE_KEY = "sb_publishable_ePWOloHzFEs1TGD4OUdjgg_FAXEM_pe"
-        private const val REDIRECT = "com.rvx.music://login-callback"
+        private const val WEB_CLIENT_ID = "97705656050-c9o4smpdvmhpciv7u9pqt2g0eckciavq.apps.googleusercontent.com"
         private const val SEEN = "welcome_done"
 
         private fun prefs(context: Context) = context.getSharedPreferences("account", Context.MODE_PRIVATE)
@@ -218,10 +223,12 @@ class WelcomeActivity : Activity() {
                 app.startActivity(Intent(app, WelcomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             RvxAccount.signOut = {
+                RvxSync.stop(app)
                 prefs(app).edit().remove("access_token").remove("refresh_token").apply()
                 publish(app)
             }
             publish(app)
+            RvxSync.start(app)
         }
 
         fun shouldShow(context: Context) = !prefs(context).getBoolean(SEEN, false)

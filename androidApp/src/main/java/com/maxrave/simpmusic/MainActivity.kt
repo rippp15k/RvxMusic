@@ -128,6 +128,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WelcomeActivity.bind(this)
+        val power = applicationContext.getSharedPreferences("power", MODE_PRIVATE)
+        RvxPower.saver.value = power.getBoolean("saver", false)
+        RvxPower.save = { power.edit().putBoolean("saver", it).apply() }
         if (savedInstanceState == null && WelcomeActivity.shouldShow(this)) {
             startActivity(Intent(this, WelcomeActivity::class.java))
         }

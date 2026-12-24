@@ -859,6 +859,29 @@ fun SettingScreen(
                     )
                     // Above every section, and inside item 0 rather than an item of its own, for the
                     // glow reason above.
+                    val batterySaver by com.maxrave.simpmusic.RvxPower.saver.collectAsStateWithLifecycle()
+                    val powerStore = koinInject<com.maxrave.domain.manager.DataStoreManager>()
+                    val powerScope = rememberCoroutineScope()
+                    SettingGroup(title = "Baterai") {
+                        SettingItem(
+                            title = "Mode hemat baterai",
+                            subtitle = "Matikan efek kaca, latar bergerak, artwork animasi, video, dan crossfade",
+                            smallSubtitle = true,
+                            switch =
+                                batterySaver to { on: Boolean ->
+                                    com.maxrave.simpmusic.RvxPower.set(on)
+                                    if (on) {
+                                        powerScope.launch {
+                                            powerStore.setEnableLiquidGlass(false)
+                                            powerStore.setAMAnimatedArtwork(false)
+                                            powerStore.setSpotifyCanvas(false)
+                                            powerStore.setWatchVideoInsteadOfPlayingAudio(false)
+                                            powerStore.setCrossfadeEnabled(false)
+                                        }
+                                    }
+                                },
+                        )
+                    }
                     SettingGroup(
                         title = stringResource(Res.string.login_sync_section),
                         modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },

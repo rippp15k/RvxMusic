@@ -796,7 +796,8 @@ internal fun BoxScope.AppleMusicArtworkBackdrop(
     seedColor: Color,
     animate: Boolean = true,
 ) {
-    val animated = animate && rememberAnimatedLyricsBackground()
+    val batterySaver by com.maxrave.simpmusic.RvxPower.saver.collectAsStateWithLifecycle()
+    val animated = animate && rememberAnimatedLyricsBackground() && !batterySaver
     // The artwork bitmap feeds BOTH the frosted backdrop below and the palette every colour on
     // this page is derived from. The only thing that ever supplied it is the AsyncImage inside the
     // artwork pager, which lives in MAIN — and the Crossfade composes exactly one body, so on

@@ -1113,7 +1113,7 @@ internal class DataStoreManagerImpl(
 
     override val lyricsOffsetMs =
         settingsDataStore.data.map { preferences ->
-            preferences[LYRICS_OFFSET_MS] ?: 0
+            preferences[LYRICS_OFFSET_MS] ?: -300
         }
 
     override suspend fun setLyricsOffsetMs(offsetMs: Int) {

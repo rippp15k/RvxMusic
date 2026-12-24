@@ -62,7 +62,7 @@ Open the APK on your phone and allow installation from that source when Android 
 - Romanization for Japanese, Chinese, Korean, Hindi, Russian, and other scripts
 
 **Account and updates**
-- Optional Google sign-in (through Supabase) on first launch, or skip it. Playlist sync is not available yet
+- Optional Google sign-in (through Supabase) on first launch, or skip it. Local playlists are backed up to your account and restored after reinstalling
 - Checks GitHub Releases for a newer build when the app opens
 
 **Library and discovery**

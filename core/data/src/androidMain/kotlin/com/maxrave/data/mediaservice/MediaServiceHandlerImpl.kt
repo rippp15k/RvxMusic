@@ -2957,7 +2957,35 @@ internal class MediaServiceHandlerImpl(
         Logger.d(TAG, "onTracksChanged: ${tracks.groups.size}")
     }
 
+    private var retriedTrack: String? = null
+    private var retryCount = 0
+    private var retriedAt = 0L
+
+    /** Fetches a fresh stream URL and resumes, at most twice per track per minute. */
+    private fun retryWithFreshStream(): Boolean {
+        val mediaId = player.currentMediaItem?.mediaId ?: return false
+        val now = System.currentTimeMillis()
+        if (mediaId != retriedTrack || now - retriedAt > 60_000) {
+            retriedTrack = mediaId
+            retryCount = 0
+        }
+        if (retryCount >= 2) return false
+        retryCount++
+        retriedAt = now
+        val position = player.currentPosition
+        coroutineScope.launch(Dispatchers.Main) {
+            streamRepository.invalidateFormat(mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO))
+            if (player.currentMediaItem?.mediaId == mediaId) {
+                player.seekTo(position)
+                player.prepare()
+                player.play()
+            }
+        }
+        return true
+    }
+
     override fun onPlayerError(error: PlayerError) {
+        if (retryWithFreshStream()) return
         when (error.errorCode) {
             PlayerConstants.ERROR_CODE_TIMEOUT -> {
                 Logger.e("Player Error", "onPlayerError (${error.errorCode}): ${error.message}")
