@@ -63,6 +63,8 @@ jobs:
             "$LASTFM_API_KEY" "$LASTFM_SECRET" "$DISCORD_CLIENT_ID" > "$PROJECT/local.properties"
 
       - name: Build APK
+        env:
+          RVX_COOKIE_URL: ${{ secrets.RVX_COOKIE_URL }}
         run: |
           cd "$PROJECT"
           bash ./gradlew :androidApp:assembleRelease --no-configuration-cache --stacktrace
