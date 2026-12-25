@@ -673,7 +673,7 @@ internal class DataStoreManagerImpl(
 
     override val equalizerEnabled: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[EQUALIZER_ENABLED] ?: FALSE
+            preferences[EQUALIZER_ENABLED] ?: TRUE
         }
 
     override suspend fun setEqualizerEnabled(enabled: Boolean) {
@@ -686,7 +686,8 @@ internal class DataStoreManagerImpl(
 
     override val equalizerBands: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[EQUALIZER_BANDS] ?: ""
+            // "Comfort" curve: tames the upper mids and highs that tire the ears on in-ear sets.
+            preferences[EQUALIZER_BANDS] ?: "0,0,0,0,0,0,-1,-3,-2.5,-1"
         }
 
     override suspend fun setEqualizerBands(bandsDb: List<Float>) {

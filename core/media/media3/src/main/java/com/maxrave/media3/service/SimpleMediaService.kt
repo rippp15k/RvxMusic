@@ -167,7 +167,8 @@ internal class SimpleMediaService :
         if (simpleMediaServiceHandler.shouldReleaseOnTaskRemoved()) {
             release()
             super.onTaskRemoved(rootIntent)
-            exitProcess(0)
+            // A running playlist import keeps the process; music is already released above.
+            if (System.getProperty("rvx.importing") != "1") exitProcess(0)
         }
     }
 

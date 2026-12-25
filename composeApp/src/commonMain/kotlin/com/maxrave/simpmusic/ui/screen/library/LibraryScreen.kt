@@ -298,6 +298,20 @@ fun LibraryScreen(
                             )
                         }
 
+                        // Own playlists right under the Favorites tiles, newest first.
+                        item(key = "rvx_playlists") {
+                            LaunchedEffect(Unit) { viewModel.getLocalPlaylist() }
+                            LibraryItem(
+                                state =
+                                    LibraryItemState(
+                                        type = LibraryItemType.LocalPlaylist { viewModel.createPlaylist(it) },
+                                        data = yourLocalPlaylist.data ?: emptyList(),
+                                        isLoading = yourLocalPlaylist is LocalResource.Loading,
+                                    ),
+                                navController = navController,
+                            )
+                        }
+
                         // The reading is drawn from playback_event, so the card follows the same
                         // setting the Wrapped chip and the Analytics tab do.
                         if (localTrackingEnabled) {

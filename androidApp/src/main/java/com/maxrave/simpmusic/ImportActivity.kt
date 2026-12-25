@@ -1,6 +1,7 @@
 package com.maxrave.simpmusic
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -8,27 +9,13 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.maxrave.domain.data.entities.LocalPlaylistEntity
-import com.maxrave.domain.repository.LocalPlaylistRepository
-import com.maxrave.domain.repository.SearchRepository
-import com.maxrave.domain.repository.SongRepository
-import com.maxrave.domain.utils.toSongEntity
-import com.maxrave.domain.utils.toTrack
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import org.koin.core.context.GlobalContext
-import kotlin.math.abs
 
 /** Imports a public playlist link: the server lists its songs, each is matched by search here. */
 class ImportActivity : Activity() {
@@ -78,17 +65,13 @@ class ImportActivity : Activity() {
                 status.text = "Tempel link playlist yang diawali https://"
                 return@setOnClickListener
             }
-            button.isEnabled = false
-            button.alpha = 0.5f
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            status.text = "Membaca playlist…"
-            scope.launch {
-                runCatching { import(link) { status.text = it } }
-                    .onSuccess { status.text = it }
-                    .onFailure { status.text = it.message ?: "Impor gagal, coba lagi" }
-                button.isEnabled = true
-                button.alpha = 1f
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            startForegroundService(Intent(this, ImportService::class.java).putExtra("link", link))
+        }
+        scope.launch {
+            ImportService.status.collect {
+                status.text = if (ImportService.running) "$it\nBoleh ditutup, impor tetap jalan." else it
+                button.isEnabled = !ImportService.running
+                button.alpha = if (ImportService.running) 0.5f else 1f
             }
         }
 
@@ -111,57 +94,5 @@ class ImportActivity : Activity() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
-    }
-
-    private suspend fun import(
-        link: String,
-        progress: (String) -> Unit,
-    ): String {
-        val response =
-            withContext(Dispatchers.IO) {
-                val token =
-                    runCatching { RvxSync.accessToken(applicationContext) }
-                        .getOrElse { error("Login Google dulu untuk mengimpor") }
-                JSONObject(
-                    RvxSync.request("POST", "/functions/v1/import-playlist", token, JSONObject().put("url", link).toString()),
-                )
-            }
-        val tracks = response.getJSONArray("tracks")
-        val koin = GlobalContext.get()
-        val search = koin.get<SearchRepository>()
-        val songs = koin.get<SongRepository>()
-        val playlists = koin.get<LocalPlaylistRepository>()
-
-        val taken = playlists.getAllLocalPlaylists().first().map { it.title }.toSet()
-        val base = response.optString("name").ifBlank { "Playlist impor" }
-        var name = base
-        var copy = 2
-        while (name in taken) name = "$base ($copy)".also { copy++ }
-
-        playlists.insertLocalPlaylist(LocalPlaylistEntity(title = name), "").lastOrNull()
-        val id = playlists.getAllLocalPlaylists().first().first { it.title == name }.id
-
-        var added = 0
-        for (i in 0 until tracks.length()) {
-            val track = tracks.getJSONObject(i)
-            progress("Mencocokkan lagu ${i + 1} dari ${tracks.length()}…")
-            val seconds = (track.optLong("ms") / 1000).toInt()
-            val found =
-                search
-                    .getSearchDataSong("${track.optString("title")} ${track.optString("artist")}")
-                    .lastOrNull()
-                    ?.data
-                    .orEmpty()
-            // Prefer a result of about the same length, to avoid remixes and extended cuts.
-            val match =
-                found.take(5).firstOrNull { abs((it.durationSeconds ?: 0) - seconds) <= 7 }
-                    ?: found.firstOrNull()
-                    ?: continue
-            val song = match.toTrack().toSongEntity()
-            songs.insertSong(song).lastOrNull()
-            playlists.addTrackToLocalPlaylist(id, song, "", "", "").lastOrNull()
-            added++
-        }
-        return "Selesai: $added dari ${tracks.length()} lagu masuk ke “$name”."
     }
 }

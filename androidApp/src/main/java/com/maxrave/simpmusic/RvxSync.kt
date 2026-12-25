@@ -184,7 +184,16 @@ object RvxSync {
             http.doOutput = true
             http.outputStream.use { it.write(body.toByteArray()) }
         }
-        check(http.responseCode in 200..299) { "HTTP ${http.responseCode}" }
+        val code = http.responseCode
+        check(code in 200..299) {
+            // Show the server's own reason (e.g. "playlist tidak ketemu") next to the status code.
+            val reason =
+                runCatching {
+                    val json = JSONObject(http.errorStream.bufferedReader().use { it.readText() })
+                    json.optString("error").ifBlank { json.optString("message") }
+                }.getOrDefault("")
+            "HTTP $code $reason".trim()
+        }
         return http.inputStream.bufferedReader().use { it.readText() }
     }
 }
