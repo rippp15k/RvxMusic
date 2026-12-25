@@ -287,7 +287,9 @@ class YouTube {
         filter: SearchFilter,
     ): Result<SearchResult> =
         runCatching {
-            val response = ytMusic.search(WEB_REMIX, query, filter.value).body<SearchResponse>()
+            val http = ytMusic.search(WEB_REMIX, query, filter.value)
+            check(http.status.value in 200..299) { "YouTube HTTP ${http.status.value}" }
+            val response = http.body<SearchResponse>()
             SearchResult(
                 items =
                     response.contents
@@ -298,7 +300,7 @@ class YouTube {
                         ?.content
                         ?.sectionListRenderer
                         ?.contents
-                        ?.lastOrNull()
+                        ?.lastOrNull { it.musicShelfRenderer != null }
                         ?.musicShelfRenderer
                         ?.contents
                         ?.mapNotNull {
@@ -313,7 +315,7 @@ class YouTube {
                         ?.content
                         ?.sectionListRenderer
                         ?.contents
-                        ?.lastOrNull()
+                        ?.lastOrNull { it.musicShelfRenderer != null }
                         ?.musicShelfRenderer
                         ?.contents
                         ?.mapNotNull {
@@ -328,7 +330,7 @@ class YouTube {
                         ?.content
                         ?.sectionListRenderer
                         ?.contents
-                        ?.lastOrNull()
+                        ?.lastOrNull { it.musicShelfRenderer != null }
                         ?.musicShelfRenderer
                         ?.continuations
                         ?.getContinuation(),

@@ -1013,10 +1013,12 @@ internal class MediaServiceHandlerImpl(
                 val tickIntervalMs = 50L
                 var sinceLastPositionSaveMs = 0L
                 while (true) {
-                    delay(tickIntervalMs)
+                    // Nobody sees the seek bar while the app is hidden, so wake once a second there.
+                    val step = if (System.getProperty("rvx.visible") == "0") 1_000L else tickIntervalMs
+                    delay(step)
                     longTrackResume.onTick()
                     _simpleMediaState.value = SimpleMediaState.Progress(player.currentPosition)
-                    sinceLastPositionSaveMs += tickIntervalMs
+                    sinceLastPositionSaveMs += step
                     if (sinceLastPositionSaveMs >= positionPersistIntervalMs) {
                         sinceLastPositionSaveMs = 0
                         mayBeSaveRecentPosition()
@@ -1038,7 +1040,7 @@ internal class MediaServiceHandlerImpl(
         bufferedJob =
             coroutineScope.launch {
                 while (true) {
-                    delay(500)
+                    delay(if (System.getProperty("rvx.visible") == "0") 3_000L else 500L)
                     _simpleMediaState.value =
                         SimpleMediaState.Loading(player.bufferedPercentage, player.duration)
                     val current = nowPlayingState.value.songEntity

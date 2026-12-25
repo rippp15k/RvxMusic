@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatDelegate
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -87,11 +88,9 @@ class WelcomeActivity : Activity() {
         fun left(view: TextView) = view.apply { gravity = Gravity.START }
 
         // Calm, type-led layout: mark at the top, message and actions within thumb reach.
-        setContentView(
+        val column =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                fitsSystemWindows = true
-                setBackgroundColor(Color.parseColor("#0B0B0C"))
                 setPadding((28 * dp).toInt(), (32 * dp).toInt(), (28 * dp).toInt(), (20 * dp).toInt())
                 addView(
                     ImageView(this@WelcomeActivity).apply { setImageDrawable(applicationInfo.loadIcon(packageManager)) },
@@ -110,6 +109,13 @@ class WelcomeActivity : Activity() {
                 )
                 addView(login, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 addView(skip, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }
+        // Insets go on an outer frame, so they do not replace the column's own padding.
+        setContentView(
+            FrameLayout(this).apply {
+                fitsSystemWindows = true
+                setBackgroundColor(Color.parseColor("#0B0B0C"))
+                addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             },
         )
     }
@@ -146,12 +152,12 @@ class WelcomeActivity : Activity() {
                     ) {
                         exchange(GoogleIdTokenCredential.createFrom(credential.data).idToken, raw)
                     } else {
-                        toast("Login gagal, coba lagi")
+                        toast(t("Login gagal, coba lagi", "Sign-in failed, try again"))
                     }
                 }
 
                 override fun onError(e: GetCredentialException) {
-                    toast("Login batal atau gagal: ${e.message}")
+                    toast(t("Login batal atau gagal", "Sign-in cancelled or failed") + ": ${e.message}")
                 }
             },
         )
@@ -184,9 +190,9 @@ class WelcomeActivity : Activity() {
                             .apply()
                         publish(this)
                         RvxSync.start(this)
-                        toast("Berhasil masuk")
+                        toast(t("Berhasil masuk", "Signed in"))
                         done()
-                    }.onFailure { toast("Login gagal, coba lagi (${it.message})") }
+                    }.onFailure { toast(t("Login gagal, coba lagi", "Sign-in failed, try again") + " (${it.message})") }
             }
         }.start()
     }

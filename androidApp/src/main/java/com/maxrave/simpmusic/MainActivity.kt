@@ -1,5 +1,9 @@
 package com.maxrave.simpmusic
 
+import com.maxrave.simpmusic.RvxRecent
+import com.maxrave.simpmusic.RvxTranslate
+import org.json.JSONArray
+import org.json.JSONObject
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -89,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onStart() {
+        System.setProperty("rvx.visible", "1")
         super.onStart()
         startMusicService()
         // Every return to the screen asks; the pass itself runs at most once a day.
@@ -106,7 +111,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        System.setProperty("rvx.visible", "0")
         super.onStop()
+        // Back up what changed during this visit; an import syncs itself when it finishes.
+        if (!ImportService.running) RvxSync.start(this)
         if (shouldUnbind) {
             unbindService(serviceConnection)
         }
@@ -148,6 +156,31 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
 
+    /** Remembers the playlists and albums that were played, for the shortcuts on Home. */
+    private fun keepRecent() {
+        val prefs = applicationContext.getSharedPreferences("recent", MODE_PRIVATE)
+        RvxRecent.items.value =
+            runCatching {
+                val array = JSONArray(prefs.getString("items", "[]"))
+                List(array.length()) {
+                    val json = array.getJSONObject(it)
+                    RvxRecent.Item(json.getString("id"), json.getString("name"), json.optString("art").ifBlank { null })
+                }
+            }.getOrDefault(emptyList())
+        RvxRecent.save = { items ->
+            val array = JSONArray()
+            items.forEach { array.put(JSONObject().put("id", it.id).put("name", it.name).put("art", it.art.orEmpty())) }
+            prefs.edit().putString("items", array.toString()).apply()
+        }
+        RvxRecent.counts.value =
+            runCatching {
+                val json = JSONObject(prefs.getString("counts", "{}").orEmpty())
+                json.keys().asSequence().associateWith { json.getInt(it) }
+            }.getOrDefault(emptyMap())
+        RvxRecent.saveCounts = { prefs.edit().putString("counts", JSONObject(it).toString()).apply() }
+        lifecycleScope.launch { mediaPlayerHandler.queueData.collect { RvxRecent.record(it?.data) } }
+    }
+
     @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -160,6 +193,12 @@ class MainActivity : AppCompatActivity() {
         val power = applicationContext.getSharedPreferences("power", MODE_PRIVATE)
         RvxPower.saver.value = power.getBoolean("saver", false)
         RvxPower.save = { power.edit().putBoolean("saver", it).apply() }
+        keepRecent()
+        RvxTranslate.translate = ::translateToIndonesian
+        if (savedInstanceState == null) {
+            loadGuestCookie()
+            lifecycleScope.launch { fillPlaylistCovers(applicationContext) }
+        }
         if (savedInstanceState == null) chooseLanguageThenWelcome()
         if (savedInstanceState == null) checkRvxUpdate()
         loadKoinModules(

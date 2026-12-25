@@ -702,7 +702,11 @@ internal class CrossfadeExoPlayerAdapter(
                                 // than the other way round. The sleep fade is the master
                                 // attenuation; only the 8D pan, a gain matrix it commutes with,
                                 // comes after it (see below).
-                                arrayOf(equalizer, echo, reverb, crossfadeFilter, sleepFade),
+                                arrayOf(
+                                    // Listens for the chord view; passes audio through untouched.
+                                    androidx.media3.exoplayer.audio.TeeAudioProcessor(com.maxrave.media3.audio.ChordDetector()),
+                                    equalizer, echo, reverb, crossfadeFilter, sleepFade,
+                                ),
                                 SilenceSkippingAudioProcessor(
                                     2_000_000,
                                     (20_000 / 2_000_000).toFloat(),

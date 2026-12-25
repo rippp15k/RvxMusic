@@ -24,6 +24,8 @@ android {
         // GitHub Actions run number, matches the "build-N" release tag.
         buildConfigField("int", "RVX_BUILD", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         applicationId = "com.rvx.music"
+        // Guest cookie service, from a CI secret; empty turns the feature off.
+        buildConfigField("String", "RVX_COOKIE_URL", "\"${System.getenv("RVX_COOKIE_URL").orEmpty()}\"")
         minSdk = 26
         targetSdk = 36
         // Every CI build is a new version: 2.8.<run number>, with a matching higher version code.

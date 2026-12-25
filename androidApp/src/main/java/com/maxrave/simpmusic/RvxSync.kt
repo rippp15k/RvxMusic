@@ -10,8 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
@@ -25,6 +23,7 @@ import java.net.URL
  * Keeps local playlists backed up in the Supabase "playlists" table, matched by name.
  * A name synced before but gone locally was deleted or renamed here, so it is removed remotely.
  * A remote name never seen on this install (new phone, reinstall) is restored.
+ * One pass runs at app start, when the app is left, and after an import.
  */
 object RvxSync {
     private const val BASE = "https://gnvrbxlsycdlapypeygs.supabase.co"
@@ -41,11 +40,7 @@ object RvxSync {
                 val koin = GlobalContext.get()
                 val playlists = koin.get<LocalPlaylistRepository>()
                 val songs = koin.get<SongRepository>()
-                // collectLatest + delay: wait until edits settle before uploading.
-                playlists.getAllLocalPlaylists().collectLatest {
-                    delay(4_000)
-                    runCatching { sync(app, playlists, songs) }.onFailure { e -> Log.w("RvxSync", "sync failed: ${e.message}") }
-                }
+                runCatching { sync(app, playlists, songs) }.onFailure { e -> Log.w("RvxSync", "sync failed: ${e.message}") }
             }
     }
 
@@ -80,6 +75,20 @@ object RvxSync {
                 ids.mapNotNull { found[it] }.forEach { tracks.put(toJson(it)) }
             }
             val row = remote[playlist.title]
+            // Never synced on this install (new phone, or a restore cut short): merge the cloud
+            // songs in first, so a shorter local copy cannot replace the backup.
+            if (row != null && playlist.title !in known) {
+                val cloud = row.getJSONArray("tracks")
+                val have = ids.toSet()
+                for (i in 0 until cloud.length()) {
+                    val json = cloud.getJSONObject(i)
+                    if (json.getString("videoId") in have) continue
+                    val song = fromJson(json)
+                    songs.insertSong(song).lastOrNull()
+                    playlists.addTrackToLocalPlaylist(playlist.id, song, "", "", "").lastOrNull()
+                    tracks.put(json)
+                }
+            }
             val body = JSONObject().put("name", playlist.title).put("tracks", tracks)
             if (row == null) {
                 request("POST", "/rest/v1/playlists", token, body.toString())

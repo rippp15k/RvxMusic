@@ -717,84 +717,21 @@ fun HomeScreen(
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        item(key = "rvx_grid") {
+                            Column(Modifier.padding(horizontal = 15.dp)) {
+                                Spacer(Modifier.height(with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp))
+                                com.maxrave.simpmusic.ui.component.RvxHomeGrid(navController)
+                            }
+                        }
                         itemsIndexed(homeShelves, key = { _, item ->
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
                             Box {
-                                if (index == 0) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                // matchParentSize, not height(300.dp): 300 is the
-                                                // height of this shelf ON A PHONE. On a desktop
-                                                // window the first item is taller, the gradient
-                                                // stopped mid-item and everything below it fell
-                                                // back to the flat background — a hard colour seam
-                                                // straight across Home. Sized by the item, the
-                                                // bottom scrim always lands on the item's edge.
-                                                .matchParentSize()
-                                                // The glow used to reach down past the old app bar and
-                                                // the Welcome back row, both gone with the Spotify
-                                                // header. It keeps that reach by running on below the
-                                                // first item instead of making the item taller; what
-                                                // runs over is the scrim's tail, already faded out.
-                                                .layout { measurable, constraints ->
-                                                    val height = constraints.maxHeight + HomeGlowOverflow.roundToPx()
-                                                    val placeable =
-                                                        measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                                                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
-                                    ) {
-                                        if (headerImage != null && !headerImageFailed) {
-                                            AsyncImage(
-                                                model =
-                                                    ImageRequest
-                                                        .Builder(LocalPlatformContext.current)
-                                                        .data(headerImage)
-                                                        .crossfade(550)
-                                                        .build(),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                onError = { headerImageFailed = true },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                            // Always over the image, which can be very bright: a layer of the
-                                            // page's own colour tones it down in either theme and fades it
-                                            // into the page along the tint's own 25° line, not in a flat
-                                            // band at the bottom.
-                                            Box(
-                                                Modifier
-                                                    .fillMaxSize()
-                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.6f), pageBackground), 25f),
-                                            )
-                                        }
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    // A share of the glow, not a fixed 180dp: on a glow
-                                                    // ~560dp tall, 180dp made a long flat field that
-                                                    // dropped off in one short step.
-                                                    .fillMaxHeight(0.6f)
-                                                    .align(Alignment.BottomCenter)
-                                                    .background(artworkScrimBrush(pageBackground)),
-                                        )
-                                    }
-                                }
                                 Column(
                                     modifier =
                                         Modifier
                                             .padding(horizontal = 15.dp),
                                 ) {
-                                    if (index == 0) {
-                                        // The header's own height plus 8dp, so the first section does not
-                                        // sit right under the chips.
-                                        Spacer(
-                                            Modifier.height(
-                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
-                                            ),
-                                        )
-                                    }
                                     // Android drops the 8dp over each section's title: the list's own 8dp
                                     // spacing already separates it from the shelf above.
                                     if (getPlatform() != Platform.Android) Spacer(modifier = Modifier.height(8.dp))
@@ -897,58 +834,6 @@ fun HomeScreen(
                                             MoodMomentAndGenre(
                                                 mood = it,
                                                 navController = navController,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            item {
-                                Column(
-                                    Modifier
-                                        .padding(vertical = 10.dp)
-                                        .padding(horizontal = 15.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    ChartTitle()
-                                    Spacer(modifier = Modifier.height(5.dp))
-                                    Crossfade(targetState = regionChart) {
-                                        if (it != null) {
-                                            DropdownButton(
-                                                items = CHART_SUPPORTED_COUNTRY.itemsData.toList(),
-                                                defaultSelected =
-                                                    CHART_SUPPORTED_COUNTRY.itemsData.getOrNull(
-                                                        CHART_SUPPORTED_COUNTRY.items.indexOf(it),
-                                                    )
-                                                        ?: CHART_SUPPORTED_COUNTRY.itemsData[1],
-                                            ) {
-                                                viewModel.exploreChart(
-                                                    CHART_SUPPORTED_COUNTRY.items[
-                                                        CHART_SUPPORTED_COUNTRY.itemsData.indexOf(
-                                                            it,
-                                                        ),
-                                                    ],
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(5.dp))
-                                    Crossfade(
-                                        targetState = chartLoading,
-                                        label = "Chart",
-                                    ) { loading ->
-                                        if (!loading) {
-                                            chart?.let {
-                                                ChartData(
-                                                    chart = it,
-                                                    navController = navController,
-                                                )
-                                            }
-                                        } else {
-                                            CenterLoadingBox(
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .height(400.dp),
                                             )
                                         }
                                     }
@@ -1233,7 +1118,7 @@ private fun HomeAccountButton(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Text("Masuk dengan Google", color = LocalContentColor.current)
+                    Text(if (Locale.current.language.let { it == "id" || it == "in" }) "Masuk dengan Google" else "Sign in with Google", color = LocalContentColor.current)
                 }
             }
         }

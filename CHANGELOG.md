@@ -1,6 +1,20 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Tombol chord gitar di pemutar (deteksi otomatis, bisa meleset)
+- Terjemahan Indonesia untuk lirik berbahasa Inggris
+- Playlist paling sering diputar tampil di atas, playlist lama dapat sampul
+- Teks bahasa Inggris untuk layar impor, update, dan login
+- Beranda baru: Lagu yang disukai dan playlist yang terakhir diputar di paling atas
+- Tangga lagu dan SimpMusic Chart dihapus
+- Halaman Cari lebih bersih dengan kategori Jelajahi semua
+- Pencarian menampilkan penyebab kalau gagal
+- Backup playlist sekarang ikut tersimpan setelah ada perubahan, bukan cuma saat app dibuka
+- Playlist di cloud tidak tertimpa versi HP yang lebih pendek saat pertama kali masuk
+- Tombol batalkan impor diperbaiki
+- Lebih hemat baterai saat diputar di latar belakang
+- Layar impor baru dengan daftar lagu bergambar, bisa dibatalkan
+- Pustaka berbentuk daftar dengan sampul, playlist impor punya gambar
 - Equalizer bawaan aktif dengan setelan nyaman di telinga
 - Impor playlist jalan di latar belakang, lebih cepat, dan pencocokan lagu lebih teliti
 - Playlist kamu tampil di halaman utama Pustaka

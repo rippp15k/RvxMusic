@@ -250,6 +250,9 @@ class Ytmusic {
                 append("Referer", client.referer)
             }
             if (setLogin) {
+                if (customCookie == null && this@Ytmusic.cookie == null) {
+                    com.maxrave.domain.RvxGuest.cookie?.let { append("Cookie", it) }
+                }
                 val cookie = customCookie ?: this@Ytmusic.cookie
                 cookie?.let { cookie ->
                     append("Cookie", cookie)

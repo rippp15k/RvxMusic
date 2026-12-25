@@ -2067,6 +2067,10 @@ class SharedViewModel(
         videoId: String,
         lyrics: Lyrics,
     ) {
+        if (dataStoreManager.useAITranslation.first() != TRUE) {
+            getMachineTranslationLyrics(videoId, lyrics)
+            return
+        }
         Logger.d(tag, "Get AI Translation Lyrics for $videoId")
         if (dataStoreManager.useAITranslation.first() == TRUE &&
             // Kilo is the one provider that translates without a key.
@@ -2138,6 +2142,35 @@ class SharedViewModel(
                     }
             }
         }
+    }
+
+    /** English lyrics into Indonesian, for an app set to Indonesian. Never contributed as a community translation. */
+    private suspend fun getMachineTranslationLyrics(
+        videoId: String,
+        lyrics: Lyrics,
+    ) {
+        val language = dataStoreManager.translationLanguage.first()
+        if (language != "id" && language != "in") return
+        val saved = lyricsCanvasRepository.getSavedTranslatedLyrics(videoId, language).firstOrNull()
+        if (saved != null) {
+            updateLyrics(videoId, 0, saved.toLyrics(), true, LyricsProvider.AI, contribute = false)
+            return
+        }
+        // Word timing lives inside the text of rich lyrics, so those are made line based first.
+        val source = if (lyrics.syncType == "RICH_SYNCED") lyrics.toSyncedLyrics() else lyrics
+        val lines = source.lines ?: return
+        val words = com.maxrave.simpmusic.RvxTranslate.translate?.invoke(lines.map { it.words }) ?: return
+        val translated = source.copy(lines = lines.mapIndexed { i, line -> line.copy(words = words[i], syllables = null) })
+        lyricsCanvasRepository.insertTranslatedLyrics(
+            TranslatedLyricsEntity(
+                videoId = videoId,
+                language = language,
+                error = false,
+                lines = translated.lines,
+                syncType = translated.syncType,
+            ),
+        )
+        updateLyrics(videoId, 0, translated, true, LyricsProvider.AI, contribute = false)
     }
 
     /** The sources changed, or the user's pick is gone: the song playing is asked for again. */

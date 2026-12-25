@@ -102,6 +102,7 @@ import com.maxrave.simpmusic.ui.icon.QueueMusic
 import com.maxrave.simpmusic.ui.icon.Repeat
 import com.maxrave.simpmusic.ui.icon.RepeatOne
 import com.maxrave.simpmusic.ui.icon.Shuffle
+import com.maxrave.simpmusic.ui.icon.MusicNote
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Star
 import com.maxrave.simpmusic.ui.icon.StarBorder
@@ -846,6 +847,8 @@ internal fun AppleMusicActionRow(
     // the capsule needs, and a ViewModel for it would be built every time the player opens.
     val listenTogether = koinInject<ListenTogetherRepository>()
     val room by listenTogether.room.collectAsStateWithLifecycle()
+    val chordsOn by com.maxrave.domain.RvxChords.enabled.collectAsStateWithLifecycle()
+    if (chordsOn) RvxChordPill()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down
@@ -907,10 +910,13 @@ internal fun AppleMusicActionRow(
                             .background(Color.White.copy(alpha = 0.20f)),
                 )
                 AppleMusicCapsuleSegment(
-                    icon = SimpIcons.CommentOutline,
+                    icon = SimpIcons.MusicNote,
                     width = segmentWidth,
-                    highlighted = false,
-                    onClick = onOpenComments,
+                    highlighted = chordsOn,
+                    onClick = {
+                        com.maxrave.domain.RvxChords.chord.value = null
+                        com.maxrave.domain.RvxChords.enabled.value = !chordsOn
+                    },
                 )
             }
             AppleMusicDockButton(
@@ -1099,6 +1105,39 @@ internal fun AppleMusicBottomCluster(
                     with(localDensity) { WindowInsets.systemBars.getBottom(localDensity).toDp() } + 36.dp
                     },
                 ),
+        )
+    }
+}
+
+/** The chord heard right now and the two before it. Automatic, so it can be wrong. */
+@Composable
+private fun RvxChordPill() {
+    val chord by com.maxrave.domain.RvxChords.chord.collectAsStateWithLifecycle()
+    val heard = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    androidx.compose.runtime.LaunchedEffect(chord) {
+        val next = chord
+        if (next == null) {
+            heard.clear()
+        } else if (heard.lastOrNull() != next) {
+            heard.add(next)
+            if (heard.size > 3) heard.removeAt(0)
+        }
+    }
+    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Text(
+            text =
+                if (heard.isEmpty()) {
+                    "Chord …"
+                } else {
+                    (heard.dropLast(1) + "[ ${heard.last()} ]").joinToString("   ")
+                },
+            color = Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
         )
     }
 }

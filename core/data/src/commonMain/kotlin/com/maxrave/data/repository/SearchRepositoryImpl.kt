@@ -78,7 +78,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<SongsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataVideo(query: String): Flow<Resource<ArrayList<VideosResult>>> =
@@ -114,7 +114,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<VideosResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataPodcast(query: String): Flow<Resource<ArrayList<PlaylistsResult>>> =
@@ -151,7 +151,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<PlaylistsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataFeaturedPlaylist(query: String): Flow<Resource<ArrayList<PlaylistsResult>>> =
@@ -186,7 +186,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<PlaylistsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataArtist(query: String): Flow<Resource<ArrayList<ArtistsResult>>> =
@@ -221,7 +221,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<ArtistsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataAlbum(query: String): Flow<Resource<ArrayList<AlbumsResult>>> =
@@ -256,7 +256,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<AlbumsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSearchDataPlaylist(query: String): Flow<Resource<ArrayList<PlaylistsResult>>> =
@@ -291,7 +291,7 @@ internal class SearchRepositoryImpl(
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<PlaylistsResult>>(e.message.toString()))
                     }
-            }
+            }.onFailure { emit(Resource.Error(it.message.toString())) }
         }.flowOn(Dispatchers.IO)
 
     override fun getSuggestQuery(query: String): Flow<Resource<SearchSuggestions>> =

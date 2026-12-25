@@ -94,9 +94,9 @@ private fun Activity.showUpdate(
 
     val dialog = Dialog(this)
     val version = "${BuildConfig.VERSION_NAME.substringBeforeLast('.')}.$build"
-    val status = label("Versi ${BuildConfig.VERSION_NAME}  →  $version", 14f, "#B8B8BE")
+    val status = label(tr("Versi", "Version") + " ${BuildConfig.VERSION_NAME}  →  $version", 14f, "#B8B8BE")
     val changes =
-        label(notes.ifBlank { "Catatan perubahan tidak bisa dimuat." }, 14f, "#F4F4F5").apply {
+        label(notes.ifBlank { tr("Catatan perubahan tidak bisa dimuat.", "Could not load the change notes.") }, 14f, "#F4F4F5").apply {
             gravity = Gravity.START
             setLineSpacing(px(4).toFloat(), 1f)
             setPadding(px(16), px(12), px(16), px(12))
@@ -107,7 +107,7 @@ private fun Activity.showUpdate(
             addView(changes)
         }
     val full =
-        label("Lihat changelog lengkap ↗", 14f, RED).apply {
+        label(tr("Lihat changelog lengkap ↗", "Full changelog ↗"), 14f, RED).apply {
             minHeight = px(44)
             setOnClickListener {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CHANGELOG_PAGE))) }
@@ -121,7 +121,7 @@ private fun Activity.showUpdate(
         }
     val update =
         Button(this).apply {
-            text = "Update sekarang"
+            text = tr("Update sekarang", "Update now")
             isAllCaps = false
             textSize = 16f
             setTextColor(Color.WHITE)
@@ -130,7 +130,7 @@ private fun Activity.showUpdate(
         }
     val later =
         Button(this).apply {
-            text = "Nanti"
+            text = tr("Nanti", "Later")
             isAllCaps = false
             setTextColor(Color.parseColor("#B8B8BE"))
             background = null
@@ -139,14 +139,14 @@ private fun Activity.showUpdate(
         }
     update.setOnClickListener {
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-            status.text = "Izinkan RvxMusic memasang update, lalu kembali dan ketuk lagi."
+            status.text = tr("Izinkan RvxMusic memasang update, lalu kembali dan ketuk lagi.", "Allow RvxMusic to install updates, then come back and tap again.")
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             return@setOnClickListener
         }
         update.isEnabled = false
         update.alpha = 0.5f
         bar.visibility = View.VISIBLE
-        status.text = "Mengunduh update..."
+        status.text = tr("Mengunduh update...", "Downloading update...")
         download(bar, status) {
             update.isEnabled = true
             update.alpha = 1f
@@ -159,7 +159,7 @@ private fun Activity.showUpdate(
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(px(24), px(28), px(24), px(16))
             background = rounded("#161618", 28)
-            addView(label("Update tersedia", 22f, "#FFFFFF"))
+            addView(label(tr("Update tersedia", "Update available"), 22f, "#FFFFFF"))
             addView(status)
             val notesHeight = (resources.displayMetrics.heightPixels * 0.28f).toInt()
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, notesHeight).apply { bottomMargin = px(4) })
@@ -199,7 +199,7 @@ private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Un
                                 shown = percent
                                 runOnUiThread {
                                     bar.progress = percent
-                                    status.text = "Mengunduh update... $percent%"
+                                    status.text = tr("Mengunduh update...", "Downloading update...") + " $percent%"
                                 }
                             }
                         }
@@ -210,7 +210,11 @@ private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Un
         runOnUiThread {
             done()
             status.text =
-                if (result.isSuccess) "Konfirmasi pemasangan di layar." else "Update gagal. Cek internet lalu coba lagi."
+                if (result.isSuccess) {
+                    tr("Konfirmasi pemasangan di layar.", "Confirm the installation on screen.")
+                } else {
+                    tr("Update gagal. Cek internet lalu coba lagi.", "Update failed. Check your connection and try again.")
+                }
         }
     }.start()
 }

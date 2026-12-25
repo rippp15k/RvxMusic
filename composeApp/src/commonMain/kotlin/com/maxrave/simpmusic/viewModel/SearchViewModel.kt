@@ -51,6 +51,8 @@ data class SearchScreenState(
     val searchPodcastsResult: List<PlaylistsResult> = emptyList(),
     val suggestQueries: List<String> = emptyList(),
     val suggestYTItems: List<SearchResultType> = emptyList(),
+    /** Why the last search failed, shown under the error text. */
+    val errorMessage: String? = null,
 )
 
 // Loại tìm kiếm
@@ -202,6 +204,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -212,6 +215,7 @@ class SearchViewModel(
     fun searchAll(query: String) {
         _searchScreenUIState.value = SearchScreenUIState.Loading
         viewModelScope.launch {
+            var failure: String? = null
             var song = ArrayList<SongsResult>()
             val video = ArrayList<VideosResult>()
             var album = ArrayList<AlbumsResult>()
@@ -226,7 +230,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataSong(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { song = it }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -235,7 +239,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataArtist(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { artist = it }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -246,7 +250,7 @@ class SearchViewModel(
                         .collect { values ->
                             when (values) {
                                 is Resource.Success -> values.data?.let { album = it }
-                                is Resource.Error -> {}
+                                is Resource.Error -> failure = values.message
                             }
                         }
                 }
@@ -255,7 +259,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataPlaylist(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { playlist = it }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -264,7 +268,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataVideo(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { video.addAll(it) }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -273,7 +277,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataFeaturedPlaylist(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { featuredPlaylist = it }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -282,7 +286,7 @@ class SearchViewModel(
                     searchRepository.getSearchDataPodcast(query).collect { values ->
                         when (values) {
                             is Resource.Success -> values.data?.let { podcast = it }
-                            is Resource.Error -> {}
+                            is Resource.Error -> failure = values.message
                         }
                     }
                 }
@@ -305,6 +309,7 @@ class SearchViewModel(
                 _searchScreenState.update { state ->
                     state.copy(
                         searchType = SearchType.ALL,
+                        errorMessage = failure,
                         searchAllResult = temp,
                         searchSongsResult = song,
                         searchArtistsResult = artist,
@@ -315,7 +320,8 @@ class SearchViewModel(
                         searchPodcastsResult = podcast,
                     )
                 }
-                _searchScreenUIState.value = SearchScreenUIState.Success
+                _searchScreenUIState.value =
+                    if (temp.isEmpty() && failure != null) SearchScreenUIState.Error else SearchScreenUIState.Success
             } catch (e: Exception) {
                 e.printStackTrace()
                 _searchScreenUIState.value = SearchScreenUIState.Error
@@ -365,6 +371,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -390,6 +397,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -415,6 +423,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -440,6 +449,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -465,6 +475,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }
@@ -490,6 +501,7 @@ class SearchViewModel(
                     }
 
                     is Resource.Error -> {
+                        _searchScreenState.update { it.copy(errorMessage = values.message) }
                         _searchScreenUIState.value = SearchScreenUIState.Error
                     }
                 }

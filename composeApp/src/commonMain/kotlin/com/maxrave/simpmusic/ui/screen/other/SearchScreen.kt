@@ -667,35 +667,14 @@ fun SearchScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            // Breathing room on both sides of this block: above it
-                                            // sits the floating search bar, below it the tile grid.
-                                            .padding(top = 36.dp, bottom = 20.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.everything_you_need),
-                                        style = typo().titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = stringResource(Res.string.search_for_songs_artists_albums_playlists_and_more),
-                                        style = typo().bodyMedium,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    SimpMusicChartButton(
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    ) {
-                                        uriHandler.openUri("https://chart.simpmusic.org")
-                                    }
-                                }
+                                val indonesian = androidx.compose.ui.text.intl.Locale.current.language.let { it == "id" || it == "in" }
+                                Text(
+                                    text = if (indonesian) "Jelajahi semua" else "Browse all",
+                                    style = typo().titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.padding(top = 16.dp),
+                                )
                             }
                             mood.sections.forEachIndexed { index, section ->
                                 // First section runs straight on from the header block above it,
@@ -996,6 +975,14 @@ fun SearchScreen(
                                                     textAlign = TextAlign.Center,
                                                     modifier = Modifier.fillMaxWidth(),
                                                 )
+                                                searchScreenState.errorMessage?.let { reason ->
+                                                    Text(
+                                                        text = reason.take(200),
+                                                        style = typo().bodySmall,
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+                                                    )
+                                                }
                                                 Spacer(modifier = Modifier.height(10.dp))
                                                 Button(onClick = {
                                                     if (searchText.isNotEmpty()) {

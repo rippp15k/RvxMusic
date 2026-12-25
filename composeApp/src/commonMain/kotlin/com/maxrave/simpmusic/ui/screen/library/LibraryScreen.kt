@@ -289,23 +289,18 @@ fun LibraryScreen(
                     ) {
                         item {
                             // Replay Mix is ranked from playback_event, which local tracking fills.
-                            LibraryTilingBox(
-                                navController,
-                                libraryOverview,
-                                cachedPreview,
-                                replayMix = replayMixPreview,
-                                showReplayMix = localTrackingEnabled,
-                            )
+                            com.maxrave.simpmusic.ui.component.RvxLibraryRows(navController)
                         }
 
                         // Own playlists right under the Favorites tiles, newest first.
                         item(key = "rvx_playlists") {
                             LaunchedEffect(Unit) { viewModel.getLocalPlaylist() }
+                            val plays by com.maxrave.simpmusic.RvxRecent.counts.collectAsStateWithLifecycle()
                             LibraryItem(
                                 state =
                                     LibraryItemState(
                                         type = LibraryItemType.LocalPlaylist { viewModel.createPlaylist(it) },
-                                        data = yourLocalPlaylist.data ?: emptyList(),
+                                        data = yourLocalPlaylist.data.orEmpty().sortedByDescending { plays[com.maxrave.common.LOCAL_PLAYLIST_ID + it.id] ?: 0 },
                                         isLoading = yourLocalPlaylist is LocalResource.Loading,
                                     ),
                                 navController = navController,
@@ -553,7 +548,7 @@ fun LibraryScreen(
                     .background(Color.Transparent),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            LibraryChipType.entries.forEach { type ->
+            LibraryChipType.entries.filter { it != LibraryChipType.CHART }.forEach { type ->
                 // Mix for you left this row for a tab of its own.
                 if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
                     return@forEach
