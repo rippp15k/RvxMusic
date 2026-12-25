@@ -6,6 +6,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.maxrave.domain.RvxGuest
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.SongRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -22,36 +23,59 @@ internal fun tr(
     en: String,
 ) = if (AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("en")) en else id
 
-/** English lyric lines into Indonesian through Google's public translate endpoint. Only the text is sent. */
+/** Lyric lines into Indonesian through Google's public translate endpoint. Only the text is sent. */
 internal suspend fun translateToIndonesian(lines: List<String>): List<String>? =
     withContext(Dispatchers.IO) {
-        runCatching {
-            val result = lines.toMutableList()
+        RvxTranslate.status.value = tr("Menerjemahkan lirik…", "Translating lyrics…")
+        try {
+            val result = MutableList(lines.size) { "" }
             val real = lines.indices.filter { lines[it].any(Char::isLetter) }
-            if (real.isEmpty()) return@runCatching null
             for (chunk in real.chunked(30)) {
-                val text = chunk.joinToString("\n") { lines[it].replace('\n', ' ') }
-                val http =
-                    URL("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t")
-                        .openConnection() as HttpURLConnection
-                http.requestMethod = "POST"
-                http.connectTimeout = 10_000
-                http.readTimeout = 15_000
-                http.doOutput = true
-                http.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                http.outputStream.use { it.write(("q=" + URLEncoder.encode(text, "UTF-8")).toByteArray()) }
-                check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
-                val json = JSONArray(http.inputStream.bufferedReader().use { it.readText() })
-                if (json.optString(2) != "en") return@runCatching null
-                val parts = json.getJSONArray(0)
-                val translated =
-                    (0 until parts.length()).joinToString("") { parts.getJSONArray(it).getString(0) }.split("\n")
-                check(translated.size >= chunk.size) { "line count changed" }
-                chunk.forEachIndexed { i, index -> result[index] = translated[i].trim() }
+                val text = chunk.map { lines[it].replace('\n', ' ') }
+                var (translated, source) = requestTranslation(text.joinToString("\n"))
+                // Indonesian and Malay are left alone. Detection is per chunk, so one such chunk does not stop the rest.
+                if (source == "id" || source == "ms") continue
+                var parts = translated.trimEnd('\n').split("\n")
+                // The endpoint now and then merges lines; asking one at a time keeps them aligned.
+                if (parts.size != text.size) parts = text.map { requestTranslation(it).first.replace('\n', ' ') }
+                chunk.forEachIndexed { i, index ->
+                    val line = parts[i].trim()
+                    if (!line.equals(lines[index].trim(), ignoreCase = true)) result[index] = line
+                }
             }
-            result.toList()
-        }.onFailure { Log.w("RvxTranslate", "failed: ${it.message}") }.getOrNull()
+            if (result.all { it.isBlank() }) {
+                RvxTranslate.status.value = null
+                null
+            } else {
+                RvxTranslate.status.value = null
+                result
+            }
+        } catch (e: CancellationException) {
+            RvxTranslate.status.value = null
+            throw e
+        } catch (e: Exception) {
+            Log.w("RvxTranslate", "failed: ${e.message}")
+            RvxTranslate.status.value = tr("Terjemahan gagal", "Translation failed") + " (${e.message?.take(60)})"
+            null
+        }
     }
+
+/** The translated text and the language Google heard it in. */
+private fun requestTranslation(text: String): Pair<String, String> {
+    val http =
+        URL("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t")
+            .openConnection() as HttpURLConnection
+    http.requestMethod = "POST"
+    http.connectTimeout = 10_000
+    http.readTimeout = 15_000
+    http.doOutput = true
+    http.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+    http.outputStream.use { it.write(("q=" + URLEncoder.encode(text, "UTF-8")).toByteArray()) }
+    check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
+    val json = JSONArray(http.inputStream.bufferedReader().use { it.readText() })
+    val parts = json.getJSONArray(0)
+    return (0 until parts.length()).joinToString("") { parts.getJSONArray(it).getString(0) } to json.optString(2)
+}
 
 /** Names allowed from the guest cookie service. Anything tied to an account is left out. */
 private val GUEST_NAMES = setOf("YSC", "GPS", "VISITOR_INFO1_LIVE", "VISITOR_PRIVACY_METADATA", "PREF", "SOCS", "CONSENT")

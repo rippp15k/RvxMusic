@@ -1,6 +1,10 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Terjemahan Indonesia muncul di lirik penuh, ada tombol nyala/mati dan keterangan kalau gagal
+- Chord tampil di bawah terjemahan pada baris yang sedang dinyanyikan
+- Beranda: api streak harian, menit hari ini, dan lagu yang sering kamu putar
+- Animasi halus saat kartu ditekan dan muncul
 - Tombol chord gitar di pemutar (deteksi otomatis, bisa meleset)
 - Terjemahan Indonesia untuk lirik berbahasa Inggris
 - Playlist paling sering diputar tampil di atas, playlist lama dapat sampul

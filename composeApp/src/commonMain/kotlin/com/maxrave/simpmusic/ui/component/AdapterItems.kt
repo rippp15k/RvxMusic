@@ -628,6 +628,7 @@ fun HomeItemContentPlaylist(
             .wrapContentSize()
             .focusable(true)
             .clip(RoundedCornerShape(8.dp))
+            .rvxPress()
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -891,6 +892,7 @@ fun QuickPicksItem(
                 .width(widthDp - 30.dp)
                 .focusable(true)
                 .clip(RoundedCornerShape(8.dp))
+                .rvxPress()
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -1016,6 +1018,7 @@ fun HomeItemSong(
                 .fillMaxSize()
                 .focusable(true)
                 .clip(RoundedCornerShape(8.dp))
+                .rvxPress()
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -1127,6 +1130,7 @@ fun HomeItemVideo(
             .fillMaxSize()
             .focusable(true)
             .clip(RoundedCornerShape(8.dp))
+            .rvxPress()
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1246,6 +1250,7 @@ fun HomeItemArtist(
             .fillMaxSize()
             .focusable(true)
             .clip(RoundedCornerShape(8.dp))
+            .rvxPress()
             .clickable {
                 onClick()
             },

@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.player.content.applemusic
 
+import com.maxrave.simpmusic.ui.icon.Subtitles
+import com.maxrave.simpmusic.ui.icon.SubtitlesOff
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -220,6 +222,15 @@ internal fun AppleMusicLyricsView(
                             horizontalAlignment = Alignment.End,
                             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
                         ) {
+                            val translationStatus by com.maxrave.simpmusic.RvxTranslate.status.collectAsStateWithLifecycle()
+                            translationStatus?.let {
+                                Text(
+                                    text = it,
+                                    style = typography.footer,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             if (lyricsData.translatedLyrics?.second == LyricsProvider.AI) {
                                 Text(
                                     text = stringResource(Res.string.ai_translated),
@@ -301,6 +312,11 @@ internal fun AppleMusicLyricsView(
                         if (lyricsData.canVote()) {
                             AppleMusicFloatingCircleButton(icon = SimpIcons.ThumbsUpDown, onClick = { actions.onShowVoteDialog() })
                         }
+                        val translationOn by com.maxrave.simpmusic.RvxTranslate.enabled.collectAsStateWithLifecycle()
+                        AppleMusicFloatingCircleButton(
+                            icon = if (translationOn) SimpIcons.Subtitles else SimpIcons.SubtitlesOff,
+                            onClick = { com.maxrave.simpmusic.RvxTranslate.toggle() },
+                        )
                         AppleMusicFloatingCircleButton(icon = SimpIcons.Share, onClick = { showShareSheet = true })
                         AppleMusicFloatingCircleButton(icon = SimpIcons.OpenInFull, onClick = { actions.onShowFullscreenLyrics() })
                     }

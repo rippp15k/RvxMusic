@@ -848,7 +848,8 @@ internal fun AppleMusicActionRow(
     val listenTogether = koinInject<ListenTogetherRepository>()
     val room by listenTogether.room.collectAsStateWithLifecycle()
     val chordsOn by com.maxrave.domain.RvxChords.enabled.collectAsStateWithLifecycle()
-    if (chordsOn) RvxChordPill()
+    // The lyrics page shows the chords under the sung line instead.
+    if (chordsOn && viewState != AppleMusicView.LYRICS) RvxChordPill()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down

@@ -95,8 +95,8 @@ fun RvxHomeGrid(navController: NavController) {
     val tiles = (listOf(liked) + played.map { it.second } + fill).take(8)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        tiles.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().rvxAppear(row)) {
                 pair.forEach { RvxTile(it, Modifier.weight(1f)) }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -113,6 +113,7 @@ private fun RvxTile(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
+                .rvxPress()
                 .height(56.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)

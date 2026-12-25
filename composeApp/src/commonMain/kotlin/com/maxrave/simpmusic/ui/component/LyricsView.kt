@@ -1,5 +1,15 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -543,6 +553,19 @@ fun LyricsView(
     // on its way and PRE_ROLL_LINE_ALPHA deliberately keeps the page dimmer than it.
     val allLinesCurrent = timedLineIndexes.isEmpty()
 
+    val translationOn by com.maxrave.simpmusic.RvxTranslate.enabled.collectAsStateWithLifecycle()
+    val chordsOn by com.maxrave.domain.RvxChords.enabled.collectAsStateWithLifecycle()
+    val chord by com.maxrave.domain.RvxChords.chord.collectAsStateWithLifecycle()
+    // The chords heard while the current line is being sung, oldest first.
+    val lineChords = remember(currentLineIndex, lyricsData.videoId) { mutableStateListOf<String>() }
+    LaunchedEffect(chord, currentLineIndex, lyricsData.videoId) {
+        val next = chord ?: return@LaunchedEffect
+        if (lineChords.lastOrNull() != next) {
+            lineChords.add(next)
+            if (lineChords.size > 4) lineChords.removeAt(0)
+        }
+    }
+
     val syncedTranslatedWordsByLineIndex =
         remember(
             displayLines,
@@ -595,9 +618,9 @@ fun LyricsView(
                 // line's translation and print it under the dots.
                 val isInterlude = index in displayLines.interludeIndices
                 // Translated lyrics: synced -> precomputed map by line index, unsynced -> by index.
-                val translatedWords =
+                val translatedText =
                     when {
-                        isInterlude -> null
+                        isInterlude || !translationOn -> null
                         lyricsData.lyrics.syncType == "LINE_SYNCED" || lyricsData.lyrics.syncType == "RICH_SYNCED" ->
                             syncedTranslatedWordsByLineIndex[index]
                         else ->
@@ -607,6 +630,9 @@ fun LyricsView(
                                 ?.getOrNull(index)
                                 ?.words
                     }
+                // A line that needs no translation comes back blank.
+                val translatedWords = translatedText?.takeIf { it.isNotBlank() }
+                val showChords = chordsOn && index == currentLineIndex && !isInterlude
 
                 line?.words?.let { words ->
                     // Signed distance from the line being sung. The shell is the only place that
@@ -800,9 +826,13 @@ fun LyricsView(
                                     renderLine()
                                 }
                             }
+                            RvxLineChords(visible = showChords, chords = lineChords, modifier = Modifier.padding(horizontal = AppleMusicLyricPaddingX))
                         }
                     } else {
-                        renderLine()
+                        Column {
+                            renderLine()
+                            RvxLineChords(visible = showChords, chords = lineChords)
+                        }
                     }
                 }
             }
@@ -829,6 +859,40 @@ fun LyricsView(
                         footer()
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Guitar chords under the sung line, below its translation. */
+@Composable
+private fun RvxLineChords(
+    visible: Boolean,
+    chords: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible && chords.isNotEmpty(),
+        modifier = modifier,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp).animateContentSize(),
+        ) {
+            chords.forEachIndexed { i, name ->
+                Text(
+                    text = name,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = if (i == chords.lastIndex) 0.28f else 0.10f))
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                )
             }
         }
     }

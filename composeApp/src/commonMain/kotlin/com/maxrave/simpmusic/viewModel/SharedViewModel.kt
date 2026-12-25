@@ -1908,7 +1908,8 @@ class SharedViewModel(
                 updateLyrics(videoId, duration, best.lyrics, false, best.provider)
                 // updateLyrics saves only the song still playing; this keeps them for one that just ended.
                 insertLyrics(best.lyrics.toLyricsEntity(videoId))
-                if (best.translated != null) {
+                // YouTube's own captions are only taken when they are the Indonesian ones.
+                if (best.translated != null && dataStoreManager.youtubeSubtitleLanguage.first() in listOf("id", "in")) {
                     updateLyrics(videoId, duration, best.translated, true, best.provider)
                 } else {
                     translateLyrics(videoId, best.lyrics, best.provider)
@@ -1995,9 +1996,13 @@ class SharedViewModel(
     ) {
         lyricsTranslations.remove(videoId)?.cancel()
         lyricsTranslations.values.removeAll { it.isCompleted }
+        com.maxrave.simpmusic.RvxTranslate.status.value = null
         lyricsTranslations[videoId] =
             viewModelScope.launch {
-                if (provider == LyricsProvider.SIMPMUSIC) {
+                if (dataStoreManager.useAITranslation.first() != TRUE) {
+                    // Indonesian whatever language the app itself is set to; community translations follow that setting.
+                    getMachineTranslationLyrics(videoId, lyrics)
+                } else if (provider == LyricsProvider.SIMPMUSIC) {
                     getSimpMusicTranslatedLyrics(videoId, lyrics)
                 } else {
                     getAITranslationLyrics(videoId, lyrics)
@@ -2149,8 +2154,7 @@ class SharedViewModel(
         videoId: String,
         lyrics: Lyrics,
     ) {
-        val language = dataStoreManager.translationLanguage.first()
-        if (language != "id" && language != "in") return
+        val language = "id"
         val saved = lyricsCanvasRepository.getSavedTranslatedLyrics(videoId, language).firstOrNull()
         if (saved != null) {
             updateLyrics(videoId, 0, saved.toLyrics(), true, LyricsProvider.AI, contribute = false)

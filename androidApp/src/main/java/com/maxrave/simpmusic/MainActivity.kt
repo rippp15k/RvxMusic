@@ -1,5 +1,11 @@
 package com.maxrave.simpmusic
 
+import com.maxrave.simpmusic.RvxStreak
+import java.util.TimeZone
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.maxrave.simpmusic.RvxRecent
 import com.maxrave.simpmusic.RvxTranslate
 import org.json.JSONArray
@@ -156,6 +162,32 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
 
+    /** Counts the seconds played each day, for the streak on Home. */
+    private fun keepStreak() {
+        val prefs = applicationContext.getSharedPreferences("streak", MODE_PRIVATE)
+        RvxStreak.now = {
+            val time = System.currentTimeMillis()
+            val local = time + TimeZone.getDefault().getOffset(time)
+            (local / 86_400_000L) to ((local / 3_600_000L) % 24).toInt()
+        }
+        RvxStreak.days.value =
+            runCatching {
+                val json = JSONObject(prefs.getString("days", "{}").orEmpty())
+                json.keys().asSequence().associate { it.toLong() to json.getInt(it) }
+            }.getOrDefault(emptyMap())
+        RvxStreak.save = { days ->
+            prefs.edit().putString("days", JSONObject(days.mapKeys { it.key.toString() }).toString()).apply()
+        }
+        lifecycleScope.launch {
+            mediaPlayerHandler.controlState.map { it.isPlaying }.distinctUntilChanged().collectLatest { playing ->
+                while (playing) {
+                    delay(15_000)
+                    RvxStreak.add(15)
+                }
+            }
+        }
+    }
+
     /** Remembers the playlists and albums that were played, for the shortcuts on Home. */
     private fun keepRecent() {
         val prefs = applicationContext.getSharedPreferences("recent", MODE_PRIVATE)
@@ -179,6 +211,7 @@ class MainActivity : AppCompatActivity() {
             }.getOrDefault(emptyMap())
         RvxRecent.saveCounts = { prefs.edit().putString("counts", JSONObject(it).toString()).apply() }
         lifecycleScope.launch { mediaPlayerHandler.queueData.collect { RvxRecent.record(it?.data) } }
+        keepStreak()
     }
 
     @ExperimentalFoundationApi
@@ -195,6 +228,9 @@ class MainActivity : AppCompatActivity() {
         RvxPower.save = { power.edit().putBoolean("saver", it).apply() }
         keepRecent()
         RvxTranslate.translate = ::translateToIndonesian
+        val lyricPrefs = applicationContext.getSharedPreferences("lyrics", MODE_PRIVATE)
+        RvxTranslate.enabled.value = lyricPrefs.getBoolean("translate", true)
+        RvxTranslate.saveEnabled = { lyricPrefs.edit().putBoolean("translate", it).apply() }
         if (savedInstanceState == null) {
             loadGuestCookie()
             lifecycleScope.launch { fillPlaylistCovers(applicationContext) }

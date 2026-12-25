@@ -721,6 +721,7 @@ fun HomeScreen(
                             Column(Modifier.padding(horizontal = 15.dp)) {
                                 Spacer(Modifier.height(with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp))
                                 com.maxrave.simpmusic.ui.component.RvxHomeGrid(navController)
+                                com.maxrave.simpmusic.ui.component.RvxHomeExtras(onPlay = sharedViewModel::loadSharedMediaItem)
                             }
                         }
                         itemsIndexed(homeShelves, key = { _, item ->
