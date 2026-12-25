@@ -2,19 +2,13 @@ package com.maxrave.simpmusic
 
 import android.app.Activity
 import android.app.Dialog
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.PackageInstaller
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -25,16 +19,17 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val LATEST = "https://api.github.com/repos/rippp15k/RvxMusic/releases/latest"
 private const val APK = "https://github.com/rippp15k/RvxMusic/releases/latest/download/RvxMusic-universal.apk"
 private const val CHANGELOG = "https://raw.githubusercontent.com/rippp15k/RvxMusic/main/CHANGELOG.md"
 private const val CHANGELOG_PAGE = "https://github.com/rippp15k/RvxMusic/blob/main/CHANGELOG.md"
-private const val ACTION = "com.rvx.music.INSTALL_STATUS"
 private const val RED = "#FA2D48"
 
 /** Offers a newer "build-N" release and installs it from inside the app. */
@@ -135,21 +130,68 @@ private fun Activity.showUpdate(
             setTextColor(Color.parseColor("#B8B8BE"))
             background = null
             minHeight = px(48)
-            setOnClickListener { dialog.dismiss() }
         }
+    // Set while a download runs; "Later" then reads "Cancel" and stops it.
+    var running: AtomicBoolean? = null
+    later.setOnClickListener {
+        val job = running
+        if (job == null) {
+            dialog.dismiss()
+        } else {
+            job.set(true)
+        }
+    }
+    dialog.setOnDismissListener { running?.set(true) }
+
+    fun idle() {
+        running = null
+        update.isEnabled = true
+        update.alpha = 1f
+        later.text = tr("Nanti", "Later")
+        bar.isIndeterminate = false
+    }
+    // Kept once downloaded, so closing the installer does not mean downloading again.
+    var downloaded: File? = null
     update.setOnClickListener {
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             status.text = tr("Izinkan RvxMusic memasang update, lalu kembali dan ketuk lagi.", "Allow RvxMusic to install updates, then come back and tap again.")
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             return@setOnClickListener
         }
+        downloaded?.takeIf { it.exists() }?.let {
+            if (!openInstaller(it)) status.text = tr("Pemasang tidak bisa dibuka.", "Could not open the installer.")
+            return@setOnClickListener
+        }
         update.isEnabled = false
         update.alpha = 0.5f
+        later.text = tr("Batal", "Cancel")
+        bar.progress = 0
+        bar.isIndeterminate = false
         bar.visibility = View.VISIBLE
         status.text = tr("Mengunduh update...", "Downloading update...")
-        download(bar, status) {
-            update.isEnabled = true
-            update.alpha = 1f
+        val cancelled = AtomicBoolean(false)
+        running = cancelled
+        download(bar, status, cancelled) { result ->
+            when {
+                cancelled.get() -> {
+                    idle()
+                    bar.visibility = View.GONE
+                    status.text = tr("Update dibatalkan.", "Update cancelled.")
+                }
+                result != null -> {
+                    idle()
+                    bar.visibility = View.GONE
+                    status.text = tr("Update gagal. Cek internet lalu coba lagi.", "Update failed. Check your connection and try again.")
+                }
+                else -> {
+                    idle()
+                    bar.visibility = View.GONE
+                    downloaded = File(cacheDir, "update.apk")
+                    update.text = tr("Pasang sekarang", "Install now")
+                    status.text = tr("Unduhan selesai. Lanjut di layar pemasang.", "Downloaded. Continue on the installer screen.")
+                    openInstaller(File(cacheDir, "update.apk"))
+                }
+            }
         }
     }
 
@@ -176,11 +218,17 @@ private fun Activity.showUpdate(
     dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), WRAP_CONTENT)
 }
 
-private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Unit) {
+/** [done] gets null once the file is complete, or the failure. */
+private fun Activity.download(
+    bar: ProgressBar,
+    status: TextView,
+    cancelled: AtomicBoolean,
+    done: (Throwable?) -> Unit,
+) {
     Thread {
-        val result =
+        val file = File(cacheDir, "update.apk")
+        val failure =
             runCatching {
-                val file = File(cacheDir, "update.apk")
                 val http = open(APK)
                 check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
                 val total = http.contentLengthLong
@@ -189,7 +237,7 @@ private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Un
                         val buffer = ByteArray(64 * 1024)
                         var copied = 0L
                         var shown = -1
-                        while (true) {
+                        while (!cancelled.get()) {
                             val read = input.read(buffer)
                             if (read < 0) break
                             output.write(buffer, 0, read)
@@ -197,58 +245,32 @@ private fun Activity.download(bar: ProgressBar, status: TextView, done: () -> Un
                             val percent = if (total > 0) (copied * 100 / total).toInt() else 0
                             if (percent != shown) {
                                 shown = percent
+                                val size = "%.1f / %.1f MB".format(copied / 1048576f, total / 1048576f)
                                 runOnUiThread {
-                                    bar.progress = percent
-                                    status.text = tr("Mengunduh update...", "Downloading update...") + " $percent%"
+                                    if (!cancelled.get()) {
+                                        bar.progress = percent
+                                        status.text = tr("Mengunduh update...", "Downloading update...") + " $percent%  ($size)"
+                                    }
                                 }
                             }
                         }
+                        // A connection that ends early must not reach the installer as a whole file.
+                        check(cancelled.get() || total <= 0 || copied == total) { "incomplete download" }
                     }
                 }
-                install(applicationContext, file)
-            }
-        runOnUiThread {
-            done()
-            status.text =
-                if (result.isSuccess) {
-                    tr("Konfirmasi pemasangan di layar.", "Confirm the installation on screen.")
-                } else {
-                    tr("Update gagal. Cek internet lalu coba lagi.", "Update failed. Check your connection and try again.")
-                }
-        }
+            }.exceptionOrNull()
+        if (cancelled.get()) file.delete()
+        runOnUiThread { done(failure) }
     }.start()
 }
 
-/** Android always asks the user to confirm before an app updates itself. */
-private fun install(context: Context, file: File) {
-    val receiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                val state = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                if (state == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    @Suppress("DEPRECATION")
-                    val confirm = (intent.extras as Bundle).getParcelable<Intent>(Intent.EXTRA_INTENT)
-                    confirm?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                } else {
-                    runCatching { c.unregisterReceiver(this) }
-                }
-            }
-        }
-    if (Build.VERSION.SDK_INT >= 33) {
-        context.registerReceiver(receiver, IntentFilter(ACTION), Context.RECEIVER_NOT_EXPORTED)
-    } else {
-        context.registerReceiver(receiver, IntentFilter(ACTION))
-    }
-    val installer = context.packageManager.packageInstaller
-    val id = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
-    installer.openSession(id).use { session ->
-        session.openWrite("base.apk", 0, file.length()).use { out ->
-            file.inputStream().use { it.copyTo(out) }
-            session.fsync(out)
-        }
-        val flags =
-            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-        val callback = PendingIntent.getBroadcast(context, id, Intent(ACTION).setPackage(context.packageName), flags)
-        session.commit(callback.intentSender)
-    }
-}
+/** Opens the phone's own installer, which shows the confirmation, the progress and the result. */
+private fun Activity.openInstaller(file: File): Boolean =
+    runCatching {
+        val uri = FileProvider.getUriForFile(this, "$packageName.FileProvider", file)
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
+    }.isSuccess

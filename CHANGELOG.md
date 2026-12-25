@@ -1,6 +1,8 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Update dipasang lewat layar pemasang bawaan HP (ada progress), dan ada notifikasi kalau sudah selesai
+- Popup update punya tombol Batal dan ukuran unduhan
 - Terjemahan Indonesia muncul di lirik penuh, ada tombol nyala/mati dan keterangan kalau gagal
 - Chord tampil di bawah terjemahan pada baris yang sedang dinyanyikan
 - Beranda: api streak harian, menit hari ini, dan lagu yang sering kamu putar
