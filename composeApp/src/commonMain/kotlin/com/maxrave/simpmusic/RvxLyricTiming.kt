@@ -28,7 +28,8 @@ object RvxLyricTiming {
             listOfNotNull(nextStartMs?.minus(startMs), (endMs - startMs).takeIf { it > 0 })
                 .filter { it > 0 }
                 .minOrNull()
-        val length = if (room == null) sung else minOf(room * 9 / 10, sung * 3 / 2)
+        // Better a touch early than trailing the singer.
+        val length = if (room == null) sung else minOf(room * 85 / 100, sung * 6 / 5)
         var before = 0
         val out = StringBuilder()
         words.forEachIndexed { index, word ->

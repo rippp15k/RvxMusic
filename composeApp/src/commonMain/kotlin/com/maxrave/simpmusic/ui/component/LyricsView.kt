@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
+import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberSweepPlayhead
+import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.core.spring
@@ -22,7 +24,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,7 +60,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -113,11 +113,6 @@ import kotlin.math.max
 
 private const val TAG = "LyricsView"
 
-// The interval the player publishes its position on, on BOTH platforms (MediaServiceHandlerImpl
-// and JvmMediaPlayerHandlerImpl both tick on `tickIntervalMs`). It is the ceiling on how far the interpolated
-// playhead below is allowed to run ahead of the last real tick, so a stalled tick — paused
-// playback, a wedged player — can never drift further than the granularity we already live with.
-private const val PLAYHEAD_TICK_MS = 50L
 
 // A rich-synced line followed by a silence at least this long gets a row of dots standing in for
 // the instrumental, the way Apple Music marks one. Rich sync only: it is the one format that knows
@@ -545,7 +540,7 @@ fun LyricsView(
 
     val currentLineIndex by remember(timedLineIndexes) {
         derivedStateOf {
-            val now = current.current - lyricsOffsetMs
+            val now = current.current - lyricsOffsetMs + SWEEP_LEAD_MS
             if (now <= 0L) -1 else timedLineIndexes.activeIndexAt(now)
         }
     }
@@ -562,6 +557,8 @@ fun LyricsView(
     val chordsOn by com.maxrave.domain.RvxChords.enabled.collectAsStateWithLifecycle()
     val chord by com.maxrave.domain.RvxChords.chord.collectAsStateWithLifecycle()
     // Each chord is written down against the moment it was heard, so that every line keeps its own.
+    val playerControls by koinInject<MediaPlayerHandler>().controlState.collectAsStateWithLifecycle()
+    val chordPlayhead = rememberSweepPlayhead(current.current - lyricsOffsetMs, running = chordsOn && playerControls.isPlaying)
     var chordsWritten by remember { mutableIntStateOf(0) }
     LaunchedEffect(chord, currentLineIndex, lyricsData.videoId) {
         val next = chord ?: return@LaunchedEffect
@@ -636,24 +633,15 @@ fun LyricsView(
                     }
                 // A line that needs no translation comes back blank.
                 val translatedWords = translatedText?.takeIf { it.isNotBlank() }
-                // Before the first line is sung the current chord sits under that first line.
-                val isChordLine = index == currentLineIndex.coerceAtLeast(0)
+                // Every line keeps one row for its chords, filled or not, so nothing below moves when they arrive.
                 val lineFrom = line?.startTimeMs?.toLongOrNull()
                 val lineTo = displayLines.lines.getOrNull(index + 1)?.startTimeMs?.toLongOrNull() ?: Long.MAX_VALUE
                 val heardChords =
                     remember(chordsWritten, lineFrom, lineTo, lyricsData.videoId) {
                         if (lineFrom == null || lineTo <= lineFrom) emptyList() else com.maxrave.domain.RvxChords.between(lyricsData.videoId, lineFrom, lineTo)
                     }
-                val showChords = chordsOn && !isInterlude && (heardChords.isNotEmpty() || isChordLine)
-                val lineChords = heardChords.map { it.name }.ifEmpty { listOfNotNull(chord.takeIf { isChordLine }) }
-                // Only the sung line follows the playhead; the others are still.
-                val activeChord =
-                    if (showChords && isChordLine) {
-                        val now = current.current - lyricsOffsetMs
-                        heardChords.indexOfLast { it.ms <= now }.coerceAtLeast(0)
-                    } else {
-                        -1
-                    }
+                val showChords = chordsOn && !isInterlude
+                val isChordLine = index == currentLineIndex
 
                 line?.words?.let { words ->
                     // Signed distance from the line being sung. The shell is the only place that
@@ -698,7 +686,7 @@ fun LyricsView(
                                         parsedLine = parsedLine,
                                         translatedWords = translatedWords,
                                         romanizedWords = romanizedWords,
-                                        currentTimeMs = current.current - lyricsOffsetMs,
+                                        currentTimeMs = current.current - lyricsOffsetMs + SWEEP_LEAD_MS,
                                         isCurrent = index == currentLineIndex,
                                         customFontSize = if (appleStyle) AppleMusicLyricFontSize else null,
                                         glow = if (appleStyle && index == currentLineIndex) AppleMusicActiveLineGlow else null,
@@ -847,12 +835,12 @@ fun LyricsView(
                                     renderLine()
                                 }
                             }
-                            RvxLineChords(visible = showChords, chords = lineChords, active = activeChord, modifier = Modifier.padding(horizontal = AppleMusicLyricPaddingX))
+                            if (showChords) RvxChordLine(heardChords, if (isChordLine) chordPlayhead else null, Modifier.padding(horizontal = AppleMusicLyricPaddingX))
                         }
                     } else {
                         Column {
                             renderLine()
-                            RvxLineChords(visible = showChords, chords = lineChords, active = activeChord)
+                            if (showChords) RvxChordLine(heardChords, if (isChordLine) chordPlayhead else null)
                         }
                     }
                 }
@@ -885,46 +873,48 @@ fun LyricsView(
     }
 }
 
-/** Guitar chords under a line, below its translation; [active] is the one being played, -1 on other lines. */
+/**
+ * The chords of one line, written like a subtitle under it. On the sung line ([playhead] not null) each
+ * chord fills with white from the left as it is played; other lines stay dim.
+ */
 @Composable
-private fun RvxLineChords(
-    visible: Boolean,
-    chords: List<String>,
-    active: Int,
+private fun RvxChordLine(
+    chords: List<com.maxrave.domain.RvxChords.Heard>,
+    playhead: State<Long>?,
     modifier: Modifier = Modifier,
 ) {
-    AnimatedVisibility(
-        visible = visible && chords.isNotEmpty(),
-        modifier = modifier,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+    val style = typo().bodyMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp).horizontalScroll(rememberScrollState()),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp).horizontalScroll(rememberScrollState()).animateContentSize(),
-        ) {
-            chords.forEachIndexed { i, name ->
-                val playing = i == active
-                val fill by animateFloatAsState(if (playing) 0.30f else 0.08f, label = "chordFill")
-                val grow by animateFloatAsState(if (playing) 1.08f else 1f, spring(dampingRatio = 0.5f), label = "chordGrow")
-                Text(
-                    text = name,
-                    color = Color.White.copy(alpha = if (active < 0) 0.55f else 1f),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    modifier =
-                        Modifier
-                            .graphicsLayer {
-                                scaleX = grow
-                                scaleY = grow
-                            }.clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = fill))
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                )
+        // An empty line still takes its height.
+        if (chords.isEmpty()) Text(" ", style = style)
+        chords.forEach { heard ->
+            Box {
+                Text(heard.name, style = style, color = Color.White.copy(alpha = 0.4f))
+                if (playhead != null) {
+                    Text(
+                        heard.name,
+                        style = style,
+                        color = Color.White,
+                        modifier =
+                            Modifier.drawWithContent {
+                                // Read while drawing: a frame repaints the letters and recomposes nothing.
+                                val part = ((playhead.value - heard.ms) / CHORD_SWEEP_MS).coerceIn(0f, 1f)
+                                clipRect(right = size.width * part) { this@drawWithContent.drawContent() }
+                            },
+                    )
+                }
             }
         }
     }
 }
+
+private const val CHORD_SWEEP_MS = 350f
+
+// The sweep runs a touch ahead of the reported position; the eye reads that as on time.
+private const val SWEEP_LEAD_MS = 120L
 
 @Composable
 fun LyricsLineItem(
@@ -983,49 +973,6 @@ fun LyricsLineItem(
     }
 }
 
-/**
- * The playback position, carried forward between the player's 100 ms position ticks so that it
- * advances once per FRAME instead of ten times a second.
- *
- * Rich sync needs this and a line-level sheet does not. Word timings routinely sit tens of
- * milliseconds apart — the parser's own doc example is `<00:16.62> Và <00:16.64> em`, a gap of 20 ms
- * — so several words can begin inside one tick. Picking the sung word straight off the tick jumps
- * over every one of them but the last, and a word that is jumped over goes from "not yet" to "past"
- * without ever being active: no wipe, and the travelling flare never touches it, because the flare
- * is off whenever a word is not active. That is the stutter this exists to remove.
- *
- * Returned as [State] rather than as a value on purpose. Reading it during composition would
- * recompose the caller, and every word in the line with it, sixty times a second; feeding a
- * `derivedStateOf` instead means the caller only recomposes when the sung word actually changes.
- *
- * Drift is bounded by [PLAYHEAD_TICK_MS]: while the ticks keep coming this never runs more than one
- * tick ahead, and when they stop — paused playback — it settles one tick ahead and stays there.
- */
-@Composable
-private fun rememberSmoothPlayhead(
-    rawMs: Long,
-    enabled: Boolean,
-): State<Long> {
-    val playhead = remember { mutableLongStateOf(rawMs) }
-    LaunchedEffect(rawMs, enabled) {
-        if (!enabled) {
-            playhead.longValue = rawMs
-            return@LaunchedEffect
-        }
-        // Keyed on rawMs, so the next real tick cancels this loop and restarts it from the truth —
-        // the interpolation can accumulate error for at most one tick before being corrected.
-        var baseNanos = -1L
-        while (true) {
-            withInfiniteAnimationFrameNanos { frameNanos ->
-                if (baseNanos < 0L) baseNanos = frameNanos
-                val elapsedMs = (frameNanos - baseNanos) / 1_000_000L
-                playhead.longValue = rawMs + elapsedMs.coerceIn(0L, PLAYHEAD_TICK_MS)
-            }
-        }
-    }
-    return playhead
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RichSyncLyricsLineItem(
@@ -1057,7 +1004,9 @@ fun RichSyncLyricsLineItem(
     wrappedLineSpacing: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    val playhead = rememberSmoothPlayhead(currentTimeMs, enabled = isCurrent)
+    val controls by koinInject<MediaPlayerHandler>().controlState.collectAsStateWithLifecycle()
+    // Runs only while the song does, so a pause stops the light where it is.
+    val playhead = rememberSweepPlayhead(currentTimeMs, running = isCurrent && controls.isPlaying)
     val originalWords = remember(parsedLine.words) { parsedLine.words.joinToString(" ") { it.text } }
     val lineDirection = rememberLyricLayoutDirection(originalWords)
 
@@ -1108,7 +1057,6 @@ fun RichSyncLyricsLineItem(
                         wordIndex = index,
                         wordStartTimeMs = wordTiming.startTimeMs,
                         wordEndTimeMs = wordEndTimeMs,
-                        currentTimeMs = currentTimeMs,
                         playheadMs = playhead,
                         isActive = isCurrent && index == currentWordIndex,
                         isPast = isCurrent && index < currentWordIndex,
@@ -1136,7 +1084,7 @@ fun RichSyncLyricsLineItem(
         // same wipe runs over it. Only the sung line pays for this; every other line is plain text.
         val subSize = translatedStyleOverride?.fontSize
         if (translatedWords != null && isCurrent && subSize != null) {
-            RvxSweptTranslation(translatedWords, parsedLine, subSize, currentTimeMs, playhead, glow, pendingColorOverride)
+            RvxSweptTranslation(translatedWords, parsedLine, subSize, playhead, glow, pendingColorOverride)
         } else if (translatedWords != null) {
             LyricText(
                 text = translatedWords,
@@ -1156,7 +1104,6 @@ private fun RvxSweptTranslation(
     text: String,
     original: ParsedRichSyncLine,
     fontSize: TextUnit,
-    currentTimeMs: Long,
     playhead: State<Long>,
     glow: Shadow?,
     pendingColor: Color?,
@@ -1186,7 +1133,6 @@ private fun RvxSweptTranslation(
                 wordIndex = index,
                 wordStartTimeMs = starts[index],
                 wordEndTimeMs = starts.getOrNull(index + 1) ?: end,
-                currentTimeMs = currentTimeMs,
                 playheadMs = playhead,
                 isActive = index == current,
                 isPast = index < current,
@@ -1207,7 +1153,6 @@ private fun AnimatedWord(
     wordIndex: Int,
     wordStartTimeMs: Long,
     wordEndTimeMs: Long,
-    currentTimeMs: Long,
     // The frame-interpolated playhead, taken as State and read ONLY inside the effect below. Taking
     // it as a plain Long would recompose every word in the line on every frame; a State read from a
     // suspend body is not a composition read at all.
@@ -1234,67 +1179,17 @@ private fun AnimatedWord(
         return
     }
 
-    // Wall-clock wipe driven by an Animatable.
-    // - Future word (not active, not past): progress stays at 0.
-    // - Active word: snap to current % then animateTo(1f) over the remaining duration of the
-    //   word, in real wall-clock time. Independent of timeline emit rate, so wipe is smooth.
-    // - Past word: snap to 1f.
-
-    // The gap to the next word, and nothing else. Both the floor that used to sit here (100 ms) and
-    // the one on the wipe below (150 ms) made a short word's animation outlive the word, so by the
-    // time it finished the next two or three had started their own and the line looked like the
-    // words were chasing each other. A syllable sung in 40 ms gets a 40 ms wipe; only the divide
-    // needs protecting.
+    // The fill comes straight from the playhead, so it stops with a pause and follows a seek. Only the
+    // sung word reads it, so only that word is redrawn every frame.
     val wordDurationMs = (wordEndTimeMs - wordStartTimeMs).coerceAtLeast(1L)
-    val anim =
+    val filled =
         remember(wordStartTimeMs, wordEndTimeMs) {
-            val initial =
-                ((currentTimeMs - wordStartTimeMs).toFloat() / wordDurationMs.toFloat())
-                    .coerceIn(0f, 1f)
-            androidx.compose.animation.core.Animatable(initial)
+            derivedStateOf { ((playheadMs.value - wordStartTimeMs).toFloat() / wordDurationMs.toFloat()).coerceIn(0f, 1f) }
         }
-
-    LaunchedEffect(wordStartTimeMs, wordEndTimeMs, isActive, isPast) {
-        when {
-            // Nothing to carry over any more: the wipe now runs for exactly the word's own span,
-            // so it reaches 1f on the same frame this flips. Only a word shorter than one frame
-            // arrives unfinished, and that one has no time to animate in anyway.
-            isPast -> anim.snapTo(1f)
-            isActive -> {
-                // From the interpolated playhead, not from the last tick. isActive now flips within
-                // a frame of the word's real start, so a tick-aged `now` would snap the wipe behind
-                // where it belongs and then stretch it past the end of the word.
-                val now = playheadMs.value
-                val current =
-                    ((now - wordStartTimeMs).toFloat() / wordDurationMs.toFloat())
-                        .coerceIn(0f, 1f)
-                anim.snapTo(current)
-                // Exactly what is left of this word, so it finishes as the next one starts and no
-                // two wipes are ever in flight at once.
-                val remainingMs = (wordEndTimeMs - now).coerceAtLeast(0L).toInt().coerceAtLeast(1)
-                anim.animateTo(1f, tween(remainingMs, easing = LinearEasing))
-            }
-            // Future word (not active, not past): keep current value.
-            // Don't snap to 0 — playback position can jitter backwards by a few ms,
-            // briefly flipping isActive false. Snapping would jerk the wipe back.
-        }
-    }
-
-    val progress = anim.value
-
-    // The word's position, resolved by STATE rather than read raw. The Animatable is what carries
-    // the 100ms timeline ticks at frame rate — it snaps to the real position and then animates to
-    // the end of the word in wall-clock time, so the wipe keeps moving between ticks instead of
-    // stepping ten times a second.
-    //
-    // But it is only ever snapped on the isActive and isPast branches. A word that has not started
-    // holds whatever it was constructed with, which is why reading it directly lit the first letter
-    // of every upcoming word. Deciding 0 / anim / 1 from the state fixes that without giving up the
-    // interpolation.
     val wordProgress =
         when {
             isPast -> 1f
-            isActive -> progress
+            isActive -> filled.value
             else -> 0f
         }
 

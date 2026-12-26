@@ -86,7 +86,7 @@ internal fun AppleMusicLyricStrip(
 
     val playhead =
         rememberSweepPlayhead(
-            rawMs = state.timelineState.current - state.lyricsOffsetMs,
+            rawMs = state.timelineState.current - state.lyricsOffsetMs + 120L,
             running = line != null && richSynced && state.controllerState.isPlaying,
         )
 
