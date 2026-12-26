@@ -40,6 +40,7 @@ import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.pagination.PagingActions
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
@@ -945,6 +946,14 @@ class LocalPlaylistViewModel(
                     )
                     shufflePlaylist(first.id)
                 }
+            }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            com.maxrave.simpmusic.RvxAccount.changed.drop(1).collect {
+                if (uiState.value.id > 0) updatePlaylistState(uiState.value.id, true)
             }
         }
     }

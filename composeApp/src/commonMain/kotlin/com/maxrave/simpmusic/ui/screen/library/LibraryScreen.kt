@@ -69,6 +69,7 @@ import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.component.RvxImportButton
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.CreateLocalPlaylistSheet
@@ -510,9 +511,7 @@ fun LibraryScreen(
             // The Library bar had no actions slot at all — added for the Listen Together entry,
             // which the design canvas puts on Home AND Library.
             actions = {
-                androidx.compose.material3.TextButton(onClick = { com.maxrave.simpmusic.RvxAccount.importPlaylist() }) {
-                    Text("Impor")
-                }
+                RvxImportButton()
                 ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
             },
         )

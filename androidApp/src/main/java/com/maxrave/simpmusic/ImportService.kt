@@ -53,6 +53,7 @@ class ImportService : Service() {
         }
         if (link == null || running) return START_NOT_STICKY
         running = true
+        status.value = tr("Membaca playlist…", "Reading playlist…")
         items.value = emptyList()
         // The player service must not end the process while this is working.
         System.setProperty("rvx.importing", "1")
@@ -258,8 +259,13 @@ class ImportService : Service() {
     companion object {
         val items = MutableStateFlow<List<Item>>(emptyList())
         private const val ID = 4711
-        var running = false
-            private set
+        /** Watched by the Import screen and the button in Library. */
+        val busy = RvxAccount.importing
+        var running
+            get() = busy.value
+            private set(value) {
+                busy.value = value
+            }
         val status = MutableStateFlow("")
 
         fun cancel(context: Context) {

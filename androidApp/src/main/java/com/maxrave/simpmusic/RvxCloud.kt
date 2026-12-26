@@ -39,70 +39,114 @@ internal object RvxCloud {
             "explicit_content_enabled",
         )
 
+    /** Returns true when something on this phone was changed. */
     suspend fun sync(
         context: Context,
         songs: SongRepository,
         token: String,
-    ) {
+    ): Boolean {
         val state = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
         // A failed read throws here, so nothing is ever overwritten from a half-known cloud copy.
-        val rows = JSONArray(RvxSync.request("GET", "/rest/v1/user_data?select=data", token))
-        val cloud = if (rows.length() > 0) rows.getJSONObject(0).getJSONObject("data") else JSONObject()
+        val rows = JSONArray(RvxSync.request("GET", "/rest/v1/user_data?select=data,version", token))
+        val row = if (rows.length() > 0) rows.getJSONObject(0) else null
+        val cloud = row?.getJSONObject("data") ?: JSONObject()
+        val version = row?.getLong("version") ?: 0L
+        var changed = false
 
         // History first, so a restored song gets its listening time before anything else creates its row.
         // A cloud entry whose song is gone here although it was synced before was cleared on this phone.
         val knownHistory = state.getStringSet("history", emptySet()).orEmpty()
-        val history = LinkedHashMap<String, JSONObject>()
+        val mine = LinkedHashMap<String, JSONObject>()
         (songs.getAllSongs(HISTORY).first() + songs.getMostPlayedSongs().first())
             .filter { it.totalPlayTime > 0 }
-            .forEach { history[it.videoId] = historyJson(it) }
+            .forEach { mine[it.videoId] = historyJson(it) }
+        val history = LinkedHashMap<String, JSONObject>()
         cloud.optJSONArray("history")?.objects()?.forEach { json ->
             val id = json.getString("videoId")
-            val here = history[id]
+            val here = mine.remove(id)
             when {
-                here != null -> if (json.optLong("playTime") > here.optLong("playTime")) here.put("playTime", json.optLong("playTime"))
+                // The later time and the longer listening win, whichever side they are on.
+                here != null -> {
+                    if (here.optLong("playTime") > json.optLong("playTime")) json.put("playTime", here.optLong("playTime"))
+                    if (here.optString("at") > json.optString("at")) json.put("at", here.optString("at"))
+                    history[id] = json
+                }
                 songs.getSongById(id).first() != null -> history[id] = json
                 id !in knownHistory -> {
                     songs.insertSong(RvxSync.fromJson(json).copy(totalPlayTime = json.optLong("playTime"))).lastOrNull()
                     runCatching { LocalDateTime.parse(json.getString("at")) }.getOrNull()?.let { songs.updateSongInLibrary(it, id).lastOrNull() }
                     history[id] = json
+                    changed = true
                 }
             }
         }
-        val recent = history.values.sortedByDescending { it.optString("at") }.take(HISTORY)
+        history.putAll(mine)
+        val recent =
+            history.values
+                .sortedWith(compareByDescending<JSONObject> { it.optString("at") }.thenBy { it.optString("videoId") })
+                .take(HISTORY)
 
         // Liked songs
         var local = songs.getLikedSongs().first()
         val known = state.getStringSet("liked", emptySet()).orEmpty()
-        // Synced before and no longer in the account: unliked on another phone.
-        cloud.optJSONArray("liked")?.objects()?.map { it.getString("videoId") }?.toSet()?.let { inAccount ->
+        val account = cloud.optJSONArray("liked")?.objects().orEmpty()
+        val inAccount = account.map { it.getString("videoId") }.toSet()
+        if (cloud.has("liked")) {
+            // Synced before and no longer in the account: unliked on another phone.
             val gone = local.map { it.videoId }.filter { it in known && it !in inAccount }.toSet()
-            gone.forEach { songs.updateLikeStatus(it, 0) }
+            gone.forEach {
+                songs.updateLikeStatus(it, 0)
+                changed = true
+            }
             local = local.filterNot { it.videoId in gone }
         }
         val here = local.map { it.videoId }.toSet()
-        // Liked here at the last sync and not any more means it was removed on this phone.
-        val restored = cloud.optJSONArray("liked")?.objects().orEmpty().filter { it.getString("videoId").let { id -> id !in here && id !in known } }
         // Oldest first, so the newest like ends up on top again.
-        restored.asReversed().forEach { json ->
+        account.filter { it.getString("videoId").let { id -> id !in here && id !in known } }.asReversed().forEach { json ->
             songs.insertSong(RvxSync.fromJson(json)).lastOrNull()
             songs.updateLikeStatus(json.getString("videoId"), 1)
+            changed = true
         }
-        val liked = local.map { RvxSync.toJson(it) } + restored
+        // The account keeps its order; likes it has not seen go on top; unliked here drop out.
+        val liked =
+            local.filter { it.videoId !in inAccount }.map { RvxSync.toJson(it) } +
+                account.filter { it.getString("videoId").let { id -> id in here || id !in known } }
 
         // Streak: the larger count of each day
         val days = RvxStreak.days.value.toMutableMap()
         cloud.optJSONObject("streak")?.let { json ->
             json.keys().forEach { day -> days[day.toLong()] = maxOf(days[day.toLong()] ?: 0, json.getInt(day)) }
         }
-        RvxStreak.days.value = days
-        RvxStreak.save(days)
+        if (days != RvxStreak.days.value) {
+            RvxStreak.days.value = days
+            RvxStreak.save(days)
+            changed = true
+        }
 
-        // Settings: a phone signing in takes the account's, afterwards this phone's are saved.
+        // Settings: whichever side changed since the last sync wins.
         val store = GlobalContext.get().get<DataStore<Preferences>>()
-        val saved = cloud.optJSONObject("settings")
-        if (saved != null && !state.getBoolean("settings", false)) apply(store, saved)
-        val settings = read(store)
+        val phone = read(store)
+        val saved = cloud.optJSONObject("settings") ?: JSONObject()
+        val before = JSONObject(state.getString("settingsBase", "{}").orEmpty())
+
+        fun entry(
+            json: JSONObject,
+            name: String,
+        ) = json.optJSONObject(name)?.let { it.getString("t") to it.getString("v") }
+
+        val settings = JSONObject()
+        val incoming = JSONObject()
+        SETTINGS.forEach { name ->
+            val mineValue = entry(phone, name)
+            val merged = RvxMerge.value(mineValue, entry(saved, name), entry(before, name)) ?: return@forEach
+            val json = JSONObject().put("t", merged.first).put("v", merged.second)
+            settings.put(name, json)
+            if (merged != mineValue) incoming.put(name, json)
+        }
+        if (incoming.length() > 0) {
+            apply(store, incoming)
+            changed = true
+        }
 
         val data =
             JSONObject()
@@ -110,20 +154,29 @@ internal object RvxCloud {
                 .put("history", JSONArray(recent))
                 .put("streak", JSONObject(days.mapKeys { it.key.toString() }))
                 .put("settings", settings)
-        RvxSync.request(
-            "POST",
-            "/rest/v1/user_data?on_conflict=id",
-            token,
-            JSONObject().put("id", RvxSync.userId(token)).put("data", data).toString(),
-            mapOf("Prefer" to "resolution=merge-duplicates"),
-        )
+        // Written only when it differs, or two phones would keep waking each other.
+        if (canonical(data) != canonical(cloud)) {
+            val body = JSONObject().put("p_data", data).put("p_version", version)
+            if (RvxSync.request("POST", "/rest/v1/rpc/rvx_save_data", token, body.toString()).trim() != "true") throw RvxSync.Conflict()
+        }
         state
             .edit()
             .putStringSet("liked", liked.map { it.getString("videoId") }.toSet())
             .putStringSet("history", recent.map { it.getString("videoId") }.toSet())
-            .putBoolean("settings", true)
+            .putString("settingsBase", settings.toString())
             .apply()
+        return changed
     }
+
+    /** The same text for the same content, whatever order the keys arrive in. */
+    private fun canonical(value: Any?): String =
+        when (value) {
+            is JSONObject -> value.keys().asSequence().sorted().joinToString(",", "{", "}") { "$it:${canonical(value.get(it))}" }
+            is JSONArray -> (0 until value.length()).joinToString(",", "[", "]") { canonical(value.get(it)) }
+            else -> JSONObject.quote(value.toString())
+        }
+
+    suspend fun settingsHash() = canonical(read(GlobalContext.get().get<DataStore<Preferences>>())).hashCode()
 
     private fun historyJson(song: SongEntity) = RvxSync.toJson(song).put("playTime", song.totalPlayTime).put("at", song.inLibrary.toString())
 

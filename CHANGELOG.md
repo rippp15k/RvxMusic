@@ -1,6 +1,9 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Sinkron akun real-time: playlist (tambah, hapus, urutan, hapus playlist), lagu disukai, streak, riwayat, dan pengaturan diteruskan antar HP selama app terbuka. Jalankan ulang `supabase/rvx_akun.sql` di Supabase.
+- Semua ikon memakai gaya Ionicons, termasuk hati dan ikon unduhan.
+- Tombol impor: efek tekan, getar halus, putaran dan tulisan "Sedang mengimpor".
 - Sinkron playlist ke YouTube Music dihapus. Playlist yang dulu tersambung dilepas, isinya tetap ada di HP.
 - Akun: lagu yang di-unlike atau dihapus dari playlist di HP lain ikut hilang, lagu yang ditambah ikut masuk; sinkron juga jalan saat app dibuka. Login akun berbeda di HP yang sama sekarang tanya dulu.
 - Akun: lagu yang disukai, riwayat putar, streak, dan pengaturan sekarang ikut akun Google (selain playlist). Halaman profil baru (foto, nama, username, keluar). Listen Together memakai nama profil. Perlu menjalankan `supabase/rvx_akun.sql` sekali di Supabase.

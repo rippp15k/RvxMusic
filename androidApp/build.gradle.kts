@@ -184,6 +184,7 @@ dependencies {
     // Coroutines
     implementation(libs.coroutines.android)
     implementation(libs.datastore.preferences)
+    implementation(libs.okhttp3.okhttp)
     implementation(libs.kotlinx.datetime)
 
     // Glance

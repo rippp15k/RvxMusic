@@ -32,6 +32,7 @@ import com.maxrave.simpmusic.ui.screen.home.analytics.monthFullNameResource
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -307,6 +308,16 @@ class LibraryViewModel(
         viewModelScope.launch {
             songRepository.getCanvasSong(max = 5).collect { data ->
                 _listCanvasSong.value = LocalResource.Success(data)
+            }
+        }
+    }
+
+    init {
+        // A change that arrived from the account shows without leaving the screen.
+        viewModelScope.launch {
+            com.maxrave.simpmusic.RvxAccount.changed.drop(1).collect {
+                localPlaylistRepository.getAllLocalPlaylists().collect { _yourLocalPlaylist.value = LocalResource.Success(it.reversed()) }
+                getRecentlyAdded()
             }
         }
     }

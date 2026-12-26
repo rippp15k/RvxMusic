@@ -1,84 +1,28 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Error: ImageVector
-  get() {
-    if (_Error != null) {
-      return _Error!!
-    }
-    _Error =
-      ImageVector.Builder(
-          name = "Error",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(12.71f, 16.71f)
-            quadTo(13f, 16.43f, 13f, 16f)
-            reflectiveQuadTo(12.71f, 15.29f)
-            reflectiveQuadTo(12f, 15f)
-            reflectiveQuadToRelative(-0.71f, 0.29f)
-            reflectiveQuadTo(11f, 16f)
-            reflectiveQuadToRelative(0.29f, 0.71f)
-            reflectiveQuadTo(12f, 17f)
-            reflectiveQuadToRelative(0.71f, -0.29f)
-            close()
-            moveToRelative(0f, -4f)
-            quadTo(13f, 12.43f, 13f, 12f)
-            verticalLineTo(8f)
-            quadTo(13f, 7.57f, 12.71f, 7.29f)
-            reflectiveQuadTo(12f, 7f)
-            reflectiveQuadTo(11.29f, 7.29f)
-            reflectiveQuadTo(11f, 8f)
-            verticalLineToRelative(4f)
-            quadToRelative(0f, 0.42f, 0.29f, 0.71f)
-            reflectiveQuadTo(12f, 13f)
-            reflectiveQuadToRelative(0.71f, -0.29f)
-            close()
-            moveTo(12f, 22f)
-            quadTo(9.93f, 22f, 8.1f, 21.21f)
-            quadTo(6.28f, 20.43f, 4.93f, 19.08f)
-            quadTo(3.58f, 17.73f, 2.79f, 15.9f)
-            reflectiveQuadTo(2f, 12f)
-            quadTo(2f, 9.92f, 2.79f, 8.1f)
-            quadTo(3.58f, 6.27f, 4.93f, 4.93f)
-            quadTo(6.28f, 3.57f, 8.1f, 2.79f)
-            quadTo(9.93f, 2f, 12f, 2f)
-            reflectiveQuadToRelative(3.9f, 0.79f)
-            reflectiveQuadToRelative(3.17f, 2.14f)
-            quadToRelative(1.35f, 1.35f, 2.14f, 3.17f)
-            quadTo(22f, 9.92f, 22f, 12f)
-            reflectiveQuadToRelative(-0.79f, 3.9f)
-            reflectiveQuadToRelative(-2.14f, 3.17f)
-            quadToRelative(-1.35f, 1.35f, -3.17f, 2.14f)
-            reflectiveQuadTo(12f, 22f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Error!!
-  }
+// Ionicons "alert-circle-outline", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedError: ImageVector? = null
 
-private var _Error: ImageVector? = null
+val SimpIcons.Error: ImageVector
+    get() =
+        cachedError ?: ImageVector
+            .Builder(
+                name = "Error",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M448,256c0-106-86-192-192-192S64,150,64,256s86,192,192,192S448,362,448,256Z"), stroke = SolidColor(Color.Black), strokeLineWidth = 32.0f, strokeLineCap = StrokeCap.Butt, strokeLineJoin = StrokeJoin.Miter)
+                addPath(pathData = addPathNodes("M250.26,166.05,256,288l5.73-121.95a5.74,5.74,0,0,0-5.79-6h0A5.74,5.74,0,0,0,250.26,166.05Z"), stroke = SolidColor(Color.Black), strokeLineWidth = 32.0f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+                addPath(pathData = addPathNodes("M256,367.91a20,20,0,1,1,20-20A20,20,0,0,1,256,367.91Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedError = it }

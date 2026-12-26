@@ -214,6 +214,7 @@ class WelcomeActivity : Activity() {
             .putString("google_avatar", it.optJSONObject("user")?.optJSONObject("user_metadata")?.optString("avatar_url"))
             .apply()
         publish(this)
+        // MainActivity starts watching when it comes back to the front.
         RvxSync.start(this)
         loadName(applicationContext)
         toast(t("Berhasil masuk", "Signed in"))

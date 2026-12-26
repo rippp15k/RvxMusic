@@ -1,86 +1,31 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.MusicOff: ImageVector
-  get() {
-    if (_MusicOff != null) {
-      return _MusicOff!!
-    }
-    _MusicOff =
-      ImageVector.Builder(
-          name = "MusicOff",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(19.1f, 21.9f)
-            lineTo(2.1f, 4.9f)
-            quadTo(1.83f, 4.63f, 1.83f, 4.2f)
-            reflectiveQuadTo(2.1f, 3.5f)
-            quadTo(2.38f, 3.22f, 2.8f, 3.22f)
-            reflectiveQuadTo(3.5f, 3.5f)
-            lineToRelative(17f, 17f)
-            quadToRelative(0.28f, 0.27f, 0.28f, 0.7f)
-            reflectiveQuadTo(20.5f, 21.9f)
-            quadToRelative(-0.27f, 0.28f, -0.7f, 0.28f)
-            reflectiveQuadTo(19.1f, 21.9f)
-            close()
-            moveTo(14f, 7f)
-            verticalLineTo(8.75f)
-            quadToRelative(0f, 0.5f, -0.31f, 0.74f)
-            quadTo(13.38f, 9.73f, 13f, 9.73f)
-            reflectiveQuadTo(12.31f, 9.48f)
-            reflectiveQuadTo(12f, 8.73f)
-            verticalLineTo(4f)
-            quadTo(12f, 3.57f, 12.29f, 3.29f)
-            reflectiveQuadTo(13f, 3f)
-            horizontalLineToRelative(4f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(18f, 4f)
-            verticalLineTo(6f)
-            quadToRelative(0f, 0.43f, -0.29f, 0.71f)
-            reflectiveQuadTo(17f, 7f)
-            horizontalLineTo(14f)
-            close()
-            moveTo(10f, 21f)
-            quadTo(8.35f, 21f, 7.18f, 19.83f)
-            reflectiveQuadTo(6f, 17f)
-            reflectiveQuadTo(7.18f, 14.18f)
-            reflectiveQuadTo(10f, 13f)
-            quadToRelative(0.58f, 0f, 1.06f, 0.14f)
-            reflectiveQuadTo(12f, 13.55f)
-            verticalLineTo(12f)
-            lineToRelative(2f, 2f)
-            verticalLineToRelative(3f)
-            quadToRelative(0f, 1.65f, -1.17f, 2.82f)
-            reflectiveQuadTo(10f, 21f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _MusicOff!!
-  }
+// Ionicons "volume-mute-outline", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedMusicOff: ImageVector? = null
 
-private var _MusicOff: ImageVector? = null
+val SimpIcons.MusicOff: ImageVector
+    get() =
+        cachedMusicOff ?: ImageVector
+            .Builder(
+                name = "MusicOff",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M416,432L64,80"), stroke = SolidColor(Color.Black), strokeLineWidth = 32.0f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Miter)
+                addPath(pathData = addPathNodes("M224,136.92v33.8a4,4,0,0,0,1.17,2.82l24,24a4,4,0,0,0,6.83-2.82V120.57a24.53,24.53,0,0,0-12.67-21.72,23.91,23.91,0,0,0-25.55,1.83,8.27,8.27,0,0,0-.66.51l-31.94,26.15a4,4,0,0,0-.29,5.92l17.05,17.06a4,4,0,0,0,5.37.26Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M224,375.08l-78.07-63.92A32,32,0,0,0,125.65,304H64V208h50.72a4,4,0,0,0,2.82-6.83l-24-24A4,4,0,0,0,90.72,176H56a24,24,0,0,0-24,24V312a24,24,0,0,0,24,24h69.76l91.36,74.8a8.27,8.27,0,0,0,.66.51A23.93,23.93,0,0,0,243.63,413,24.49,24.49,0,0,0,256,391.45V341.28a4,4,0,0,0-1.17-2.82l-24-24a4,4,0,0,0-6.83,2.82ZM125.82,336Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M352,256c0-24.56-5.81-47.88-17.75-71.27a16,16,0,0,0-28.5,14.54C315.34,218.06,320,236.62,320,256q0,4-.31,8.13a8,8,0,0,0,2.32,6.25l19.66,19.67a4,4,0,0,0,6.75-2A146.89,146.89,0,0,0,352,256Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M416,256c0-51.19-13.08-83.89-34.18-120.06a16,16,0,0,0-27.64,16.12C373.07,184.44,384,211.83,384,256c0,23.83-3.29,42.88-9.37,60.65a8,8,0,0,0,1.9,8.26l16.77,16.76a4,4,0,0,0,6.52-1.27C410.09,315.88,416,289.91,416,256Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M480,256c0-74.26-20.19-121.11-50.51-168.61a16,16,0,1,0-27,17.22C429.82,147.38,448,189.5,448,256c0,47.45-8.9,82.12-23.59,113a4,4,0,0,0,.77,4.55L443,391.39a4,4,0,0,0,6.4-1C470.88,348.22,480,307,480,256Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedMusicOff = it }

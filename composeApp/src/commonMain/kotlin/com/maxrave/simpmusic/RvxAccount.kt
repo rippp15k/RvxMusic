@@ -9,4 +9,8 @@ object RvxAccount {
     var signOut: () -> Unit = {}
     var openProfile: () -> Unit = {}
     var importPlaylist: () -> Unit = {}
+    val importing = MutableStateFlow(false)
+
+    /** Counts changes that arrived from the account, so open lists can reload. */
+    val changed = MutableStateFlow(0)
 }

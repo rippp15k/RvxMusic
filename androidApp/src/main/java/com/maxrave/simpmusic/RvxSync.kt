@@ -10,11 +10,18 @@ import com.maxrave.domain.repository.SongRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.core.context.GlobalContext
@@ -22,42 +29,109 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Keeps local playlists backed up in the Supabase "playlists" table, matched by name.
- * A name synced before but gone locally was deleted or renamed here, so it is removed remotely.
- * A remote name never seen on this install (new phone, reinstall) is restored.
- * One pass runs at app start, when the app is left, and after an import.
+ * Keeps this phone and the account the same: playlists here, the rest in [RvxCloud].
+ * While the app is on screen, a change on either side is passed on within a few seconds.
  */
 object RvxSync {
     const val BASE = "https://gnvrbxlsycdlapypeygs.supabase.co"
     const val KEY = "sb_publishable_ePWOloHzFEs1TGD4OUdjgg_FAXEM_pe"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Mutex()
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     private var job: Job? = null
+    private var live: Job? = null
 
+    /** Someone else saved first: read again and merge. */
+    class Conflict : Exception("changed elsewhere")
+
+    /** One pass soon (app start, app left, after an import). */
     @Synchronized
     fun start(context: Context) {
         val app = context.applicationContext
         if (job?.isActive == true || account(app).getString("refresh_token", null) == null) return
-        job =
+        job = scope.launch { runCatching { pass(app) }.onFailure { e -> Log.w("RvxSync", "sync failed: ${e.message}") } }
+    }
+
+    /** Real time, for as long as the app is on screen. */
+    @Synchronized
+    fun watch(context: Context) {
+        val app = context.applicationContext
+        if (live?.isActive == true || account(app).getString("refresh_token", null) == null) return
+        live =
             scope.launch {
-                val koin = GlobalContext.get()
-                val playlists = koin.get<LocalPlaylistRepository>()
-                val songs = koin.get<SongRepository>()
-                runCatching { sync(app, playlists, songs) }.onFailure { e -> Log.w("RvxSync", "sync failed: ${e.message}") }
-                // Separate, so a missing table does not stop the playlist backup.
-                runCatching { RvxCloud.sync(app, songs, accessToken(app)) }.onFailure { e -> Log.w("RvxSync", "account data: ${e.message}") }
+                launch { RvxRealtime.listen(app) { wake.trySend(Unit) } }
+                // Changes made on this phone are noticed by looking; this is a few small local reads.
+                launch {
+                    var last: Int? = null
+                    var ticks = 0
+                    while (isActive) {
+                        val now = runCatching { fingerprint() }.getOrNull()
+                        // Once a minute regardless, for listening time and the streak.
+                        if (now != last || ++ticks >= 15) {
+                            last = now
+                            ticks = 0
+                            wake.trySend(Unit)
+                        }
+                        delay(4_000)
+                    }
+                }
+                for (signal in wake) {
+                    // Several changes in a row become one pass.
+                    delay(700)
+                    runCatching { pass(app) }.onFailure { e -> Log.w("RvxSync", "live sync failed: ${e.message}") }
+                }
             }
+    }
+
+    @Synchronized
+    fun unwatch() {
+        live?.cancel()
+        live = null
     }
 
     /** One full pass, waited for; throws when anything was not saved. Used before signing out. */
     fun syncNow(context: Context) {
         val app = context.applicationContext
-        runBlocking(Dispatchers.IO) {
-            job?.join()
-            val koin = GlobalContext.get()
-            val songs = koin.get<SongRepository>()
-            sync(app, koin.get<LocalPlaylistRepository>(), songs)
-            RvxCloud.sync(app, songs, accessToken(app))
+        check(!ImportService.running) { "import still running" }
+        runBlocking(Dispatchers.IO) { pass(app) }
+    }
+
+    private suspend fun pass(app: Context) =
+        lock.withLock {
+            // Never cut off halfway: a half-applied playlist would later read as songs removed by hand.
+            withContext(NonCancellable) {
+                // An import is still filling its playlist; it asks for a pass when done.
+                if (ImportService.running) return@withContext
+                val koin = GlobalContext.get()
+                val songs = koin.get<SongRepository>()
+                val playlists = koin.get<LocalPlaylistRepository>()
+                var tries = 0
+                while (true) {
+                    try {
+                        // Both run even if one fails, so one broken table does not stop the other.
+                        val first = runCatching { sync(app, playlists, songs) }
+                        val second = runCatching { RvxCloud.sync(app, songs, accessToken(app)) }
+                        if (first.getOrDefault(false) or second.getOrDefault(false)) RvxAccount.changed.value++
+                        first.getOrThrow()
+                        second.getOrThrow()
+                        break
+                    } catch (e: Conflict) {
+                        if (++tries >= 4) throw e
+                    }
+                }
+            }
         }
+
+    /** Changes when a playlist, a like or a setting changes. */
+    private suspend fun fingerprint(): Int {
+        val koin = GlobalContext.get()
+        val playlists = koin.get<LocalPlaylistRepository>()
+        var hash = koin.get<SongRepository>().getLikedSongs().first().map { it.videoId }.hashCode()
+        playlists.getAllLocalPlaylists().first().forEach { playlist ->
+            hash = 31 * hash + playlist.title.hashCode()
+            hash = 31 * hash + playlists.getPlaylistRows(playlist.id).map { it.songId }.hashCode()
+        }
+        return 31 * hash + RvxCloud.settingsHash()
     }
 
     /** The account id carried inside the access token. */
@@ -66,114 +140,186 @@ object RvxSync {
 
     @Synchronized
     fun stop(context: Context) {
+        val app = context.applicationContext
+        val running = job
         job?.cancel()
         job = null
-        context.getSharedPreferences("sync", Context.MODE_PRIVATE).edit().clear().apply()
+        unwatch()
+        scope.launch {
+            running?.join()
+            // After any pass in progress, so nothing writes the memory of the last sync back.
+            lock.withLock { app.getSharedPreferences("sync", Context.MODE_PRIVATE).edit().clear().commit() }
+        }
     }
 
     private fun account(context: Context) = context.getSharedPreferences("account", Context.MODE_PRIVATE)
 
+    private class Row(
+        val tracks: List<JSONObject>,
+        val deleted: Boolean,
+        val version: Long,
+    )
+
+    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+
+    /** Returns true when something on this phone was changed. */
     private suspend fun sync(
         context: Context,
         playlists: LocalPlaylistRepository,
         songs: SongRepository,
-    ) {
+    ): Boolean {
         val token = accessToken(context)
         val state = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
-        val known = state.getStringSet("known", emptySet()).orEmpty()
-        val local = playlists.getAllLocalPlaylists().first().distinctBy { it.title }
-        val names = local.map { it.title }.toSet()
-        val rows = JSONArray(request("GET", "/rest/v1/playlists?select=id,name,tracks", token))
-        val remote = (0 until rows.length()).map { rows.getJSONObject(it) }.associateBy { it.getString("name") }
-        val synced = names.toMutableSet()
+        fun fetch() =
+            JSONArray(request("GET", "/rest/v1/rvx_playlists?select=name,tracks,deleted,version", token))
+                .objects()
+                .associate { it.getString("name") to Row(it.getJSONArray("tracks").objects(), it.getBoolean("deleted"), it.getLong("version")) }
 
-        for (playlist in local) {
-            val row = remote[playlist.title]
-            val baseKey = "base:${playlist.title}"
-            var ids = playlist.tracks.orEmpty()
-            // Songs removed on another phone since the last sync go here too.
-            val base = state.getString(baseKey, null)?.let { saved -> JSONArray(saved).let { a -> List(a.length()) { a.getString(it) }.toSet() } }
-            if (row != null && base != null && playlist.title in known) {
-                val gone = base - idsOf(row.getJSONArray("tracks")).toSet()
-                if (gone.any { it in ids }) {
-                    val found = songs.getSongsByListVideoId(gone.toList()).first().associateBy { it.videoId }
-                    playlists.getPlaylistRows(playlist.id).filter { it.songId in gone }.forEach { pair ->
-                        found[pair.songId]?.let { playlists.removeTrackFromLocalPlaylist(playlist.id, it, pair.id, "", "", "").lastOrNull() }
-                    }
-                    ids = ids - gone
-                }
-            }
-            val tracks = JSONArray()
-            if (ids.isNotEmpty()) {
-                val found = songs.getSongsByListVideoId(ids).first().associateBy { it.videoId }
-                ids.mapNotNull { found[it] }.forEach { tracks.put(toJson(it)) }
-            }
-            // Never synced on this install (new phone, or a restore cut short): merge the cloud
-            // songs in first, so a shorter local copy cannot replace the backup.
-            if (row != null && playlist.title !in known) {
-                val cloud = row.getJSONArray("tracks")
-                val have = ids.toSet()
-                for (i in 0 until cloud.length()) {
-                    val json = cloud.getJSONObject(i)
-                    if (json.getString("videoId") in have) continue
-                    val song = fromJson(json)
-                    songs.insertSong(song).lastOrNull()
-                    playlists.addTrackToLocalPlaylist(playlist.id, song, "", "", "").lastOrNull()
-                    tracks.put(json)
-                }
-            } else if (row != null && base != null) {
-                // Songs added on another phone since the last sync come here.
-                val cloud = row.getJSONArray("tracks")
-                val have = ids.toSet()
-                for (i in 0 until cloud.length()) {
-                    val json = cloud.getJSONObject(i)
-                    val id = json.getString("videoId")
-                    if (id in have || id in base) continue
-                    val song = fromJson(json)
-                    songs.insertSong(song).lastOrNull()
-                    playlists.addTrackToLocalPlaylist(playlist.id, song, "", "", "").lastOrNull()
-                    tracks.put(json)
-                }
-            }
-            val body = JSONObject().put("name", playlist.title).put("tracks", tracks)
-            if (row == null) {
-                request("POST", "/rest/v1/playlists", token, body.toString())
-            } else if (idsOf(row.getJSONArray("tracks")) != idsOf(tracks)) {
-                // HttpURLConnection has no PATCH, so replace the row: add the new one, then drop the old.
-                request("POST", "/rest/v1/playlists", token, body.toString())
-                request("DELETE", "/rest/v1/playlists?id=eq.${row.getString("id")}", token)
-            }
-            state.edit().putString(baseKey, JSONArray(idsOf(tracks)).toString()).apply()
+        fun save(
+            name: String,
+            tracks: List<JSONObject>,
+            deleted: Boolean,
+            version: Long,
+        ) {
+            val body =
+                JSONObject()
+                    .put("p_name", name)
+                    .put("p_tracks", JSONArray(tracks))
+                    .put("p_deleted", deleted)
+                    .put("p_version", version)
+            if (request("POST", "/rest/v1/rpc/rvx_save_playlist", token, body.toString()).trim() != "true") throw Conflict()
         }
 
+        var remote = fetch()
+        // First time on the new table: bring over what the previous version backed up, all of it first.
+        if (remote.isEmpty()) {
+            val old = runCatching { JSONArray(request("GET", "/rest/v1/playlists?select=name,tracks", token)).objects() }.getOrDefault(emptyList())
+            if (old.isNotEmpty()) {
+                old.distinctBy { it.getString("name") }.forEach { save(it.getString("name"), it.getJSONArray("tracks").objects(), false, 0) }
+                remote = fetch()
+            }
+        }
+
+        fun base(name: String) =
+            state.getString("base:$name", null)?.let { saved -> JSONArray(saved).let { a -> List(a.length()) { a.getString(it) } } }
+
+        fun remember(
+            name: String,
+            ids: List<String>?,
+        ) {
+            val edit = state.edit()
+            if (ids == null) edit.remove("base:$name") else edit.putString("base:$name", JSONArray(ids).toString())
+            edit.apply()
+        }
+
+        var changed = false
+        val local = playlists.getAllLocalPlaylists().first().distinctBy { it.title }
+        for (playlist in local) {
+            val name = playlist.title
+            val row = remote[name]
+            val before = base(name)
+            if (row?.deleted == true && before != null) {
+                // Deleted on another phone.
+                playlists.deleteLocalPlaylist(playlist.id, "").lastOrNull()
+                remember(name, null)
+                changed = true
+                continue
+            }
+            val alive = row?.takeIf { !it.deleted }
+            val ids = playlists.getPlaylistRows(playlist.id).map { it.songId }
+            val thereIds = alive?.tracks?.map { it.getString("videoId") }
+            val target = RvxMerge.playlist(ids, thereIds, before)
+            if (target != ids) {
+                apply(playlist.id, target, alive?.tracks.orEmpty(), playlists, songs)
+                changed = true
+            }
+            if (alive == null || target != thereIds) {
+                val known = alive?.tracks.orEmpty().associateBy { it.getString("videoId") }.toMutableMap()
+                val missing = target.filter { it !in known }
+                if (missing.isNotEmpty()) {
+                    songs.getSongsByListVideoId(missing).first().forEach { known[it.videoId] = toJson(it) }
+                }
+                save(name, target.mapNotNull { known[it] }, false, row?.version ?: 0)
+            }
+            remember(name, target)
+        }
+
+        val names = local.map { it.title }.toSet()
+        // Every playlist gone at once means the database was replaced, not that each was deleted.
+        val wiped = local.isEmpty() && state.all.keys.count { it.startsWith("base:") } > 1
         for ((name, row) in remote) {
             if (name in names) continue
-            if (name in known) {
-                request("DELETE", "/rest/v1/playlists?id=eq.${row.getString("id")}", token)
-            } else {
-                restore(name, row.getJSONArray("tracks"), playlists, songs)
-                synced += name
+            when {
+                row.deleted -> remember(name, null)
+                base(name) != null && !wiped -> {
+                    save(name, emptyList(), true, row.version)
+                    remember(name, null)
+                }
+                else -> {
+                    restore(name, row.tracks, playlists, songs)
+                    remember(name, row.tracks.map { it.getString("videoId") })
+                    changed = true
+                }
             }
         }
-        state.edit().putStringSet("known", synced).apply()
+        return changed
+    }
+
+    /** Makes the local playlist hold exactly [target], in that order. */
+    private suspend fun apply(
+        id: Long,
+        target: List<String>,
+        tracks: List<JSONObject>,
+        playlists: LocalPlaylistRepository,
+        songs: SongRepository,
+    ) {
+        // How many copies of each song are still wanted; the same song may be in a playlist twice.
+        val wanted = target.groupingBy { it }.eachCount().toMutableMap()
+        val rows = playlists.getPlaylistRows(id)
+        val extra =
+            rows.filter { row ->
+                val left = wanted[row.songId] ?: 0
+                if (left > 0) wanted[row.songId] = left - 1
+                left == 0
+            }
+        if (extra.isNotEmpty()) {
+            val found = songs.getSongsByListVideoId(extra.map { it.songId }.distinct()).first().associateBy { it.videoId }
+            extra.forEach { row ->
+                found[row.songId]?.let { playlists.removeTrackFromLocalPlaylist(id, it, row.id, "", "", "").lastOrNull() }
+            }
+        }
+        val json = tracks.associateBy { it.getString("videoId") }
+        for ((videoId, count) in wanted) {
+            val track = json[videoId] ?: continue
+            repeat(count) {
+                val song = fromJson(track)
+                songs.insertSong(song).lastOrNull()
+                playlists.addTrackToLocalPlaylist(id, song, "", "", "").lastOrNull()
+            }
+        }
+        for (i in target.indices) {
+            val now = playlists.getPlaylistRows(id).map { it.songId }
+            if (i >= now.size) break
+            if (now[i] == target[i]) continue
+            val from = (i + 1 until now.size).firstOrNull { now[it] == target[i] } ?: continue
+            playlists.moveItemInLocalPlaylist(id, from, i).lastOrNull()
+        }
     }
 
     private suspend fun restore(
         name: String,
-        tracks: JSONArray,
+        tracks: List<JSONObject>,
         playlists: LocalPlaylistRepository,
         songs: SongRepository,
     ) {
         playlists.insertLocalPlaylist(LocalPlaylistEntity(title = name), "").lastOrNull()
         val id = playlists.getAllLocalPlaylists().first().firstOrNull { it.title == name }?.id ?: return
-        for (i in 0 until tracks.length()) {
-            val song = fromJson(tracks.getJSONObject(i))
+        for (track in tracks) {
+            val song = fromJson(track)
             songs.insertSong(song).lastOrNull()
             playlists.addTrackToLocalPlaylist(id, song, "", "", "").lastOrNull()
         }
     }
-
-    private fun idsOf(tracks: JSONArray) = (0 until tracks.length()).map { tracks.getJSONObject(it).getString("videoId") }
 
     fun toJson(song: SongEntity) =
         JSONObject()
@@ -211,6 +357,12 @@ object RvxSync {
     fun accessToken(context: Context): String {
         val prefs = account(context)
         val token = checkNotNull(prefs.getString("refresh_token", null)) { "signed out" }
+        // Passes run often, so the current token is used until it is about to expire.
+        prefs.getString("access_token", null)?.let { current ->
+            val expires =
+                runCatching { JSONObject(String(Base64.decode(current.split(".")[1], Base64.URL_SAFE))).getLong("exp") }.getOrDefault(0L)
+            if (expires - System.currentTimeMillis() / 1000 > 120) return current
+        }
         val json =
             JSONObject(
                 request("POST", "/auth/v1/token?grant_type=refresh_token", null, JSONObject().put("refresh_token", token).toString()),

@@ -110,8 +110,8 @@ class MainActivity : AppCompatActivity() {
         // Every return to the screen asks; the pass itself runs at most once a day.
         viewModel.runSmartDownloadsIfDue()
         syncLibraryIfDue()
-        // Picks up what another phone saved to the account.
-        if (!ImportService.running) RvxSync.start(this)
+        // Live both ways with the account while the app is on screen.
+        RvxSync.watch(this)
     }
 
     // ponytail: a fixed 5-minute gap between app-open rounds, since a computer that is off costs a
@@ -126,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         System.setProperty("rvx.visible", "0")
         super.onStop()
+        RvxSync.unwatch()
         // Back up what changed during this visit; an import syncs itself when it finishes.
         if (!ImportService.running) RvxSync.start(this)
         if (shouldUnbind) {
