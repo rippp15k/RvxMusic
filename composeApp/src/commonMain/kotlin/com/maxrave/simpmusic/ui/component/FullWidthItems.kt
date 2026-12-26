@@ -182,6 +182,7 @@ fun SongFullWidthItems(
             modifier =
                 modifier
                     .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                    .rvxPress(0.98f)
                     .background(
                         if (isSelected) seed.copy(alpha = 0.18f) else Color.Transparent,
                     ).combinedClickable(

@@ -357,7 +357,11 @@ fun App(
                     // screens from the home screen without the app already running.
                     "library" -> {
                         val type = data.getQueryParameter("type")
-                        if (type.isNullOrBlank()) {
+                        // simpmusic://library?playlist=12 → one of the user's own playlists (used after an import).
+                        val own = data.getQueryParameter("playlist")?.toLongOrNull()
+                        if (own != null) {
+                            navController.navigate(com.maxrave.simpmusic.ui.navigation.destination.list.LocalPlaylistDestination(own))
+                        } else if (type.isNullOrBlank()) {
                             // simpmusic://library?tab=wrapped → the Library tab on one of its chips,
                             // named as LibraryChipType stores them (a launch banner points at Wrapped).
                             val tab = libraryTabOf(data)

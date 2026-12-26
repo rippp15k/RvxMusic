@@ -754,9 +754,9 @@ fun NowPlayingContentSpotify(
                                                                         Icon(
                                                                             imageVector =
                                                                                 if (internalShowSubtitle) {
-                                                                                    SimpIcons.SubtitlesOff
-                                                                                } else {
                                                                                     SimpIcons.Subtitles
+                                                                                } else {
+                                                                                    SimpIcons.SubtitlesOff
                                                                                 },
                                                                             contentDescription = "",
                                                                             tint = Color.White,

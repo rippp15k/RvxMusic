@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +39,9 @@ import com.maxrave.common.LOCAL_PLAYLIST_ID
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.simpmusic.RvxRecent
+import com.maxrave.simpmusic.ui.icon.Favorite
+import com.maxrave.simpmusic.ui.icon.MusicNote
+import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.LocalPlaylistDestination
@@ -134,7 +138,12 @@ private fun RvxTile(
                         ),
                     ),
         ) {
-            Text(if (tile.liked) "♥" else "♪", color = Color.White, fontSize = 22.sp)
+            Icon(
+                if (tile.liked) SimpIcons.Favorite else SimpIcons.MusicNote,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
             if (tile.art != null) {
                 AsyncImage(
                     model = tile.art,

@@ -55,6 +55,7 @@ class ImportService : Service() {
         running = true
         status.value = tr("Membaca playlist…", "Reading playlist…")
         items.value = emptyList()
+        progress.value = null
         // The player service must not end the process while this is working.
         System.setProperty("rvx.importing", "1")
         scope.launch {
@@ -87,6 +88,8 @@ class ImportService : Service() {
     private fun finish(message: String) {
         running = false
         status.value = message
+        // It failed part way: back to the form, so the link can be tried again.
+        if (progress.value?.finished == false) progress.value = null
         System.clearProperty("rvx.importing")
         stopForeground(STOP_FOREGROUND_REMOVE)
         // A short "done" notice under its own id that clears itself.
@@ -158,6 +161,9 @@ class ImportService : Service() {
         playlists.insertLocalPlaylist(LocalPlaylistEntity(title = name, thumbnail = cover), "").lastOrNull()
         val id = playlists.getAllLocalPlaylists().first().first { it.title == name }.id
 
+        // The new playlist appears in Library straight away, and the import screen turns into it.
+        progress.value = Progress(id, name, cover, tracks.size, 0, false, 0)
+        RvxAccount.changed.value++
         var added = 0
         var done = 0
         val missed = mutableListOf<String>()
@@ -170,6 +176,7 @@ class ImportService : Service() {
             added++
             done++
             show(song)
+            progress.value = progress.value?.copy(done = done)
             if (done % 10 == 0) report("$done/${tracks.size} • ${song.title}")
         }
         // Five searches at a time; each batch is saved in playlist order so songs appear as they arrive.
@@ -186,9 +193,12 @@ class ImportService : Service() {
                 show(song)
             }
             done += batch.size
+            progress.value = progress.value?.copy(done = done)
             batch.zip(matches).filter { it.second == null }.forEach { missed += "${it.first.optString("title")} - ${it.first.optString("artist")}" }
             report("$done/${tracks.size} • ${batch.last().optString("title")} - ${batch.last().optString("artist")}")
         }
+        progress.value = progress.value?.copy(done = tracks.size, finished = true, missed = missed.size)
+        RvxAccount.changed.value++
         val summary = tr("Selesai: $added dari ${tracks.size} lagu masuk ke “$name”", "Done: $added of ${tracks.size} songs added to “$name”")
         if (missed.isEmpty()) return summary
         return summary + "\n" + tr("Tidak ketemu versi aslinya: ", "No original version found: ") +
@@ -197,7 +207,7 @@ class ImportService : Service() {
 
     private fun show(song: SongEntity) {
         val item = Item(song.title, song.artistName?.joinToString().orEmpty(), song.thumbnails)
-        items.value = (listOf(item) + items.value).take(40)
+        items.value = items.value + item
     }
 
     private fun direct(track: JSONObject): SongEntity {
@@ -250,6 +260,16 @@ class ImportService : Service() {
         return best?.first
     }
 
+    data class Progress(
+        val playlistId: Long,
+        val name: String,
+        val cover: String?,
+        val total: Int,
+        val done: Int,
+        val finished: Boolean,
+        val missed: Int,
+    )
+
     class Item(
         val title: String,
         val artist: String,
@@ -257,7 +277,9 @@ class ImportService : Service() {
     )
 
     companion object {
+        /** In playlist order, oldest first. */
         val items = MutableStateFlow<List<Item>>(emptyList())
+        val progress = MutableStateFlow<Progress?>(null)
         private const val ID = 4711
         /** Watched by the Import screen and the button in Library. */
         val busy = RvxAccount.importing
@@ -271,6 +293,9 @@ class ImportService : Service() {
         fun cancel(context: Context) {
             running = false
             status.value = tr("Impor dibatalkan", "Import cancelled")
+            // What was already added stays as a playlist.
+            progress.value = null
+            RvxAccount.changed.value++
             context.stopService(Intent(context, ImportService::class.java))
         }
     }

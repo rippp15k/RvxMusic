@@ -18,8 +18,8 @@ object RvxStreak {
         val today = now().first
         val next = days.value.toMutableMap()
         next[today] = (next[today] ?: 0) + seconds
-        // A little over a year is kept, so a long streak is not cut short.
-        next.keys.removeAll { it < today - 400 }
+        // About four years are kept: the last flame colour needs a streak of 1000 days.
+        next.keys.removeAll { it < today - 1500 }
         days.value = next
         save(next)
     }

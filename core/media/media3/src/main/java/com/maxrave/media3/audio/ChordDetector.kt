@@ -124,7 +124,7 @@ class ChordDetector : TeeAudioProcessor.AudioBufferSink {
                 }
             }
         }
-        if (best < 0.55f) return
+        if (best < 0.5f) return
         // Shown only once it has been heard twice in a row, so it does not flicker.
         if (name == candidate) RvxChords.chord.value = name
         candidate = name

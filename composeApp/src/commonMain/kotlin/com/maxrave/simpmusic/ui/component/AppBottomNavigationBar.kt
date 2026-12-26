@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -99,6 +100,9 @@ fun AppBottomNavigationBar(
         ) {
             selectedIndex = BottomNavScreen.Home.ordinal
         }
+    }
+    LaunchedEffect(currentBackStackEntry) {
+        currentBackStackEntry?.destination.tabAmong(bottomNavScreens)?.let { selectedIndex = it.ordinal }
     }
     val selectTab: (BottomNavScreen) -> Unit = { screen ->
         if (selectedIndex == screen.ordinal) {
@@ -428,6 +432,9 @@ fun AppNavigationRail(
             selectedIndex = BottomNavScreen.Home.ordinal
         }
     }
+    LaunchedEffect(currentBackStackEntry) {
+        currentBackStackEntry?.destination.tabAmong(bottomNavScreens)?.let { selectedIndex = it.ordinal }
+    }
     // Transparent, not the default `surface`: the rail sits on the Desktop window (pure black/white)
     // and on the page background on tablets, and must read as part of whatever is behind it.
     NavigationRail(containerColor = Color.Transparent) {
@@ -484,3 +491,12 @@ fun AppNavigationRail(
         Spacer(Modifier.height(32.dp))
     }
 }
+
+/**
+ * The tab that owns the screen on top, or null for screens that belong to no tab (an album, an artist…).
+ * The bars follow this, so leaving a tab with the system back button moves the highlight too.
+ */
+internal fun NavDestination?.tabAmong(tabs: List<BottomNavScreen>): BottomNavScreen? =
+    this?.let { current ->
+        tabs.firstOrNull { tab -> current.hierarchy.any { it.hasRoute(tab.destination::class) } }
+    }

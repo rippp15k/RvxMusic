@@ -1157,7 +1157,7 @@ private fun AppleMusicArtworkPage(
                                                 modifier = Modifier.align(Alignment.BottomEnd),
                                             ) {
                                                 Icon(
-                                                    imageVector = if (showSubtitle) SimpIcons.SubtitlesOff else SimpIcons.Subtitles,
+                                                    imageVector = if (showSubtitle) SimpIcons.Subtitles else SimpIcons.SubtitlesOff,
                                                     contentDescription = "",
                                                     tint = Color.White,
                                                 )

@@ -1,5 +1,10 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -556,14 +561,13 @@ fun LyricsView(
     val translationOn by com.maxrave.simpmusic.RvxTranslate.enabled.collectAsStateWithLifecycle()
     val chordsOn by com.maxrave.domain.RvxChords.enabled.collectAsStateWithLifecycle()
     val chord by com.maxrave.domain.RvxChords.chord.collectAsStateWithLifecycle()
-    // The chords heard while the current line is being sung, oldest first.
-    val lineChords = remember(currentLineIndex, lyricsData.videoId) { mutableStateListOf<String>() }
+    // Each chord is written down against the moment it was heard, so that every line keeps its own.
+    var chordsWritten by remember { mutableIntStateOf(0) }
     LaunchedEffect(chord, currentLineIndex, lyricsData.videoId) {
         val next = chord ?: return@LaunchedEffect
-        if (lineChords.lastOrNull() != next) {
-            lineChords.add(next)
-            if (lineChords.size > 4) lineChords.removeAt(0)
-        }
+        // The detector needs a moment to be sure, hence the small step back.
+        com.maxrave.domain.RvxChords.record(lyricsData.videoId, (current.current - lyricsOffsetMs - 300).coerceAtLeast(0), next)
+        chordsWritten++
     }
 
     val syncedTranslatedWordsByLineIndex =
@@ -632,8 +636,24 @@ fun LyricsView(
                     }
                 // A line that needs no translation comes back blank.
                 val translatedWords = translatedText?.takeIf { it.isNotBlank() }
-                // Before the first line is sung the chords sit under that first line.
-                val showChords = chordsOn && index == currentLineIndex.coerceAtLeast(0) && !isInterlude
+                // Before the first line is sung the current chord sits under that first line.
+                val isChordLine = index == currentLineIndex.coerceAtLeast(0)
+                val lineFrom = line?.startTimeMs?.toLongOrNull()
+                val lineTo = displayLines.lines.getOrNull(index + 1)?.startTimeMs?.toLongOrNull() ?: Long.MAX_VALUE
+                val heardChords =
+                    remember(chordsWritten, lineFrom, lineTo, lyricsData.videoId) {
+                        if (lineFrom == null || lineTo <= lineFrom) emptyList() else com.maxrave.domain.RvxChords.between(lyricsData.videoId, lineFrom, lineTo)
+                    }
+                val showChords = chordsOn && !isInterlude && (heardChords.isNotEmpty() || isChordLine)
+                val lineChords = heardChords.map { it.name }.ifEmpty { listOfNotNull(chord.takeIf { isChordLine }) }
+                // Only the sung line follows the playhead; the others are still.
+                val activeChord =
+                    if (showChords && isChordLine) {
+                        val now = current.current - lyricsOffsetMs
+                        heardChords.indexOfLast { it.ms <= now }.coerceAtLeast(0)
+                    } else {
+                        -1
+                    }
 
                 line?.words?.let { words ->
                     // Signed distance from the line being sung. The shell is the only place that
@@ -827,12 +847,12 @@ fun LyricsView(
                                     renderLine()
                                 }
                             }
-                            RvxLineChords(visible = showChords, chords = lineChords, modifier = Modifier.padding(horizontal = AppleMusicLyricPaddingX))
+                            RvxLineChords(visible = showChords, chords = lineChords, active = activeChord, modifier = Modifier.padding(horizontal = AppleMusicLyricPaddingX))
                         }
                     } else {
                         Column {
                             renderLine()
-                            RvxLineChords(visible = showChords, chords = lineChords)
+                            RvxLineChords(visible = showChords, chords = lineChords, active = activeChord)
                         }
                     }
                 }
@@ -865,11 +885,12 @@ fun LyricsView(
     }
 }
 
-/** Guitar chords under the sung line, below its translation. */
+/** Guitar chords under a line, below its translation; [active] is the one being played, -1 on other lines. */
 @Composable
 private fun RvxLineChords(
     visible: Boolean,
     chords: List<String>,
+    active: Int,
     modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
@@ -880,18 +901,24 @@ private fun RvxLineChords(
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp).animateContentSize(),
+            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp).horizontalScroll(rememberScrollState()).animateContentSize(),
         ) {
             chords.forEachIndexed { i, name ->
+                val playing = i == active
+                val fill by animateFloatAsState(if (playing) 0.30f else 0.08f, label = "chordFill")
+                val grow by animateFloatAsState(if (playing) 1.08f else 1f, spring(dampingRatio = 0.5f), label = "chordGrow")
                 Text(
                     text = name,
-                    color = Color.White,
+                    color = Color.White.copy(alpha = if (active < 0) 0.55f else 1f),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = if (i == chords.lastIndex) 0.28f else 0.10f))
+                            .graphicsLayer {
+                                scaleX = grow
+                                scaleY = grow
+                            }.clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = fill))
                             .padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }

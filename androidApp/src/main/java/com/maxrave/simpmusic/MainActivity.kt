@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic
 
+import com.maxrave.domain.data.model.lyrics.LyricsSource
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.first
 import com.maxrave.domain.repository.LocalPlaylistRepository
@@ -170,6 +171,26 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
 
+    /** Once: BetterLyrics is asked first and SimpMusic Lyrics near the end. The list can still be changed in Settings. */
+    private fun preferBetterLyrics() {
+        val prefs = applicationContext.getSharedPreferences("lyrics", MODE_PRIVATE)
+        if (prefs.getBoolean("better_first", false)) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val settings = GlobalContext.get().get<DataStoreManager>()
+            val list = settings.lyricsSources.first().toMutableList()
+            val better = list.indexOfFirst { it.source == LyricsSource.BETTER_LYRICS }
+            if (better >= 0) list.add(0, list.removeAt(better).copy(enabled = true))
+            val simp = list.indexOfFirst { it.source == LyricsSource.SIMPMUSIC }
+            if (simp >= 0) {
+                val moved = list.removeAt(simp)
+                val youtube = list.indexOfFirst { it.source == LyricsSource.YOUTUBE }
+                list.add(if (youtube >= 0) youtube else list.size, moved)
+            }
+            settings.setLyricsSources(list)
+            prefs.edit().putBoolean("better_first", true).apply()
+        }
+    }
+
     /** Counts the seconds played each day, for the streak on Home. */
     private fun keepStreak() {
         val prefs = applicationContext.getSharedPreferences("streak", MODE_PRIVATE)
@@ -220,6 +241,7 @@ class MainActivity : AppCompatActivity() {
         RvxRecent.saveCounts = { prefs.edit().putString("counts", JSONObject(it).toString()).apply() }
         lifecycleScope.launch { mediaPlayerHandler.queueData.collect { RvxRecent.record(it?.data) } }
         keepStreak()
+        preferBetterLyrics()
         // Playlists linked to YouTube Music by an older version are cut loose; they stay on the phone.
         lifecycleScope.launch(Dispatchers.IO) {
             val playlists = GlobalContext.get().get<LocalPlaylistRepository>()

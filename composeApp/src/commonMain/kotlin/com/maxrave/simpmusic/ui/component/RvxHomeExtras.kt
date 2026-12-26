@@ -80,7 +80,7 @@ private fun RvxStreakCard(indonesian: Boolean) {
                 .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RvxFlame(litToday, Modifier.size(48.dp))
+            RvxFlame(litToday, Modifier.size(48.dp), streak)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(greeting, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)

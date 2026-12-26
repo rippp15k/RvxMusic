@@ -173,8 +173,18 @@ internal class StreamRepositoryImpl(
                     // with none, Android and Desktop pick exactly as before.
                     val compatibleAudio = if (audioMimeType == null) formatList else
                         formatList.filter { it.isAudio && it.mimeType?.startsWith(audioMimeType) == true }
+                    // Unless data saving ("Low") was chosen, take the best rendition on offer, whatever the
+                    // setting says: a Premium-only one that is missing must not end in a low one.
+                    val best =
+                        if (itag == ITAG.AUDIO_OPUS_LOW) {
+                            null
+                        } else {
+                            val pool = if (audioMimeType == null) formatList else compatibleAudio
+                            listOf(ITAG.AUDIO_OPUS_HIGH, ITAG.AUDIO_AAC_HIGH, ITAG.AUDIO_OPUS_MEDIUM, 140)
+                                .firstNotNullOfOrNull { wanted -> pool.find { it.itag == wanted } }
+                        }
                     val audioFormat =
-                        if (audioMimeType == null) {
+                        best ?: if (audioMimeType == null) {
                             formatList.find { it.itag == itag } ?: if (audioTwinItag != null) {
                                 formatList.find { it.itag == audioTwinItag }
                             } else {

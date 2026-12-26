@@ -33,7 +33,9 @@ internal fun List<TimedPiece>.toRichSyncWords(): String {
         ) {
             last.append(body)
         } else {
-            words.add(piece.startMs to StringBuilder(body))
+            // Never earlier than the word before: backing vocals come after their line with older
+            // times, and the highlight would otherwise jump to them.
+            words.add(maxOf(piece.startMs, words.lastOrNull()?.first ?: 0L) to StringBuilder(body))
         }
         insideWord = !piece.text.last().isWhitespace()
     }

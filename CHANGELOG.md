@@ -1,6 +1,16 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Logo baru di ikon aplikasi, ikon notifikasi, gambar sampul kosong, dan README.
+- Tombol kembali HP dari Pencarian sekarang menyalakan tab Beranda lagi.
+- Warna api streak: oranye, ungu (30 hari), biru (100), hijau (500), hitam (1000).
+- Impor: nama layanan muncul saat tautan ditempel, layar berubah jadi playlist yang terisi satu per satu, lalu dibuka; playlist langsung muncul di Koleksi.
+- Chord ditulis di bawah tiap baris lirik sesuai saat terdengar, dan yang sedang dimainkan menyala.
+- Audio memakai kualitas tertinggi yang tersedia (kecuali memilih "Low").
+- Efek tekan pada baris lagu dan koleksi.
+- Semua lirik bertimestamp menyapu per kata; kalau sumbernya hanya punya waktu per baris, waktu per kata diperkirakan. Waktu per kata dari sumber lain dipakai hanya kalau cocok dengan BetterLyrics. Backing vocal ditampilkan dalam kurung.
+- Ikon subtitle/terjemahan menunjukkan nyala atau mati; simbol hati, petir, dan bintang di Koleksi diganti ikon.
+- Lirik: BetterLyrics jadi sumber pertama dan tidak ditimpa sumber lain; SimpMusic Lyrics dipindah ke bawah. Lirik dari versi lagu yang beda panjang ditolak, dan sorotan kata tidak loncat lagi karena suara latar.
 - Sinkron akun real-time: playlist (tambah, hapus, urutan, hapus playlist), lagu disukai, streak, riwayat, dan pengaturan diteruskan antar HP selama app terbuka. Jalankan ulang `supabase/rvx_akun.sql` di Supabase.
 - Semua ikon memakai gaya Ionicons, termasuk hati dan ikon unduhan.
 - Tombol impor: efek tekan, getar halus, putaran dan tulisan "Sedang mengimpor".

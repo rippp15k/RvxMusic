@@ -156,6 +156,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
         currentBackStackEntry?.destination?.let { current ->
             Logger.d(TAG, "LiquidGlassAppBottomNavigationBar: current route: ${current.route}")
             isInSearchDestination = current.hasRoute(SearchDestination::class)
+            current.tabAmong(bottomNavScreens)?.let { selectedIndex = it.ordinal }
         }
     }
 

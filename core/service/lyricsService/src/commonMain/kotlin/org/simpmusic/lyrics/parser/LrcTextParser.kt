@@ -140,7 +140,7 @@ fun parseTtmlLyrics(data: String): Lyrics {
     for (pMatch in pRegex.findAll(data)) {
         val lineBegin = parseTtmlTime(pMatch.groupValues[1])
         val lineEnd = parseTtmlTime(pMatch.groupValues[2])
-        val innerContent = pMatch.groupValues[3]
+        val innerContent = bracketBackingVocals(pMatch.groupValues[3])
 
         val spans = spanRegex.findAll(innerContent).toList()
 

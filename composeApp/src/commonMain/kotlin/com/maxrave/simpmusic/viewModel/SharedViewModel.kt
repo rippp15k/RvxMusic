@@ -74,6 +74,7 @@ import com.maxrave.domain.utils.toSyncedLyrics
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.RvxLyricTiming
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.currentAppIcon
 import com.maxrave.simpmusic.expect.getDownloadFolderPath
@@ -1807,7 +1808,7 @@ class SharedViewModel(
                             lyricsData =
                                 NowPlayingScreenData.LyricsData(
                                     videoId = videoId,
-                                    lyrics = lyrics,
+                                    lyrics = lyrics.sweeping(),
                                     lyricsProvider = lyricsProvider,
                                     isPicked = isPicked,
                                 ),
@@ -1895,6 +1896,16 @@ class SharedViewModel(
                     if (!setting.enabled) continue
                     if (started.elapsedNow() > LYRICS_FETCH_LIMIT) break
                     val found = askForLyrics(setting.source, song, artist, duration) ?: continue
+                    val anchor = best?.takeIf { it.provider == LyricsProvider.BETTER_LYRICS && it.syncRank > 0 }
+                    if (anchor != null) {
+                        // BetterLyrics has only line times. Another source's word times are taken only
+                        // when its words and line times agree, so it cannot be a different version.
+                        if (found.isWordSynced && RvxLyricTiming.sameRecording(anchor.lyrics.timedLines(), found.lyrics.timedLines())) {
+                            best = found
+                            break
+                        }
+                        continue
+                    }
                     if (best != null && found.syncRank <= best.syncRank) continue
                     best = found
                     if (!preferWordSynced || found.isWordSynced) break
@@ -1915,6 +1926,29 @@ class SharedViewModel(
                     translateLyrics(videoId, best.lyrics, best.provider)
                 }
             }
+    }
+
+    private fun Lyrics.timedLines() = lines.orEmpty().map { (it.startTimeMs.toLongOrNull() ?: 0L) to it.words }
+
+    /** Line-timed lyrics get an estimated time per word, so every song sweeps word by word. Only for the screen. */
+    private fun Lyrics.sweeping(): Lyrics {
+        val all = lines
+        if (syncType != "LINE_SYNCED" || all.isNullOrEmpty()) return this
+        return copy(
+            syncType = "RICH_SYNCED",
+            lines =
+                all.mapIndexed { index, line ->
+                    line.copy(
+                        words =
+                            RvxLyricTiming.estimate(
+                                line.words,
+                                line.startTimeMs.toLongOrNull() ?: 0L,
+                                line.endTimeMs.toLongOrNull() ?: 0L,
+                                all.getOrNull(index + 1)?.startTimeMs?.toLongOrNull(),
+                            ),
+                    )
+                },
+        )
     }
 
     /** Asks [source] for the lyrics of [song]. Null when it has none, or only a copy the user deleted. */
@@ -1943,6 +1977,9 @@ class SharedViewModel(
             }?.takeIf { !it.lines.isNullOrEmpty() }
         Logger.d(tag, "Lyrics from ${source.id} for ${song.videoId}: ${lyrics?.syncType}")
         if (lyrics == null || lyrics.isDeleted(song.videoId, source.provider)) return null
+        // Lines timed past the end of the song belong to another version of it.
+        val lastLineMs = lyrics.lines?.mapNotNull { it.startTimeMs.toLongOrNull() }?.maxOrNull() ?: 0L
+        if (duration > 30 && lastLineMs > (duration + 5) * 1000L) return null
         return SourceLyrics(lyrics, translated, source.provider)
     }
 

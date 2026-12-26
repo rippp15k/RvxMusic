@@ -550,6 +550,11 @@ internal class LyricsCanvasRepositoryImpl(
                     .replace(".", " ")
             val qtrack =
                 track
+                    // Video labels are not part of the song's name and make the search miss.
+                    .replace(
+                        Regex("\\s*[(\\[][^)\\]]*(official|video|audio|lyric|visuali[sz]er|\\bmv\\b)[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE),
+                        "",
+                    )
                     .replace(
                         Regex("\\((feat\\.|ft.|cùng với|con|mukana|com|avec|合作音乐人: ) "),
                         " ",

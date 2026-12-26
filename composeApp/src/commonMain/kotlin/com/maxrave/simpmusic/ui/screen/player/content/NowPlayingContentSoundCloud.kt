@@ -550,7 +550,7 @@ private fun NowPlayingSoundCloudLayout(
                         if (state.screenData.lyricsData != null) {
                             CornerIconButton(
                                 backdrop = backdrop,
-                                icon = if (showSubtitle) SimpIcons.SubtitlesOff else SimpIcons.Subtitles,
+                                icon = if (showSubtitle) SimpIcons.Subtitles else SimpIcons.SubtitlesOff,
                                 tint = colors.onSurface,
                                 onClick = { showSubtitle = !showSubtitle },
                             )
