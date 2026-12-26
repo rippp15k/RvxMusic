@@ -1108,6 +1108,20 @@ private fun HomeAccountButton(
                     navController.navigate(NotificationDestination)
                 },
             )
+            if (signedIn) {
+                Button(
+                    onClick = {
+                        menuOpen = false
+                        com.maxrave.simpmusic.RvxAccount.openProfile()
+                    },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    Text(if (Locale.current.language.let { it == "id" || it == "in" }) "Edit profil" else "Edit profile", color = LocalContentColor.current)
+                }
+            }
             if (!signedIn) {
                 Button(
                     onClick = {

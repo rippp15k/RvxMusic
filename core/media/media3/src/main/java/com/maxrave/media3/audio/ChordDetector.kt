@@ -50,7 +50,8 @@ class ChordDetector : TeeAudioProcessor.AudioBufferSink {
     }
 
     override fun handleBuffer(buffer: ByteBuffer) {
-        if (!RvxChords.enabled.value) {
+        // Nobody can see the chords with the app in the background, so no work is done for them then.
+        if (!RvxChords.enabled.value || System.getProperty("rvx.visible") == "0") {
             if (filled > 0) reset()
             return
         }

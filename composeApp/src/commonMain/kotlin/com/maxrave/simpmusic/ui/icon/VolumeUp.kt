@@ -1,89 +1,29 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.VolumeUp: ImageVector
-  get() {
-    if (_VolumeUp != null) {
-      return _VolumeUp!!
-    }
-    _VolumeUp =
-      ImageVector.Builder(
-          name = "VolumeUp",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(19f, 11.98f)
-            quadTo(19f, 9.9f, 17.9f, 8.19f)
-            quadTo(16.8f, 6.47f, 14.95f, 5.63f)
-            quadTo(14.58f, 5.45f, 14.4f, 5.09f)
-            reflectiveQuadTo(14.35f, 4.35f)
-            quadTo(14.5f, 3.95f, 14.89f, 3.77f)
-            reflectiveQuadToRelative(0.79f, 0f)
-            quadToRelative(2.43f, 1.07f, 3.88f, 3.29f)
-            quadTo(21f, 9.27f, 21f, 11.98f)
-            reflectiveQuadToRelative(-1.45f, 4.91f)
-            reflectiveQuadToRelative(-3.88f, 3.29f)
-            quadToRelative(-0.4f, 0.18f, -0.79f, 0f)
-            reflectiveQuadTo(14.35f, 19.6f)
-            quadTo(14.23f, 19.23f, 14.4f, 18.86f)
-            reflectiveQuadToRelative(0.55f, -0.54f)
-            quadTo(16.8f, 17.48f, 17.9f, 15.76f)
-            reflectiveQuadTo(19f, 11.98f)
-            close()
-            moveTo(7f, 15f)
-            horizontalLineTo(4f)
-            quadTo(3.58f, 15f, 3.29f, 14.71f)
-            reflectiveQuadTo(3f, 14f)
-            verticalLineTo(10f)
-            quadTo(3f, 9.57f, 3.29f, 9.29f)
-            reflectiveQuadTo(4f, 9f)
-            horizontalLineTo(7f)
-            lineTo(10.3f, 5.7f)
-            quadTo(10.78f, 5.22f, 11.39f, 5.49f)
-            reflectiveQuadTo(12f, 6.43f)
-            verticalLineTo(17.58f)
-            quadToRelative(0f, 0.68f, -0.61f, 0.94f)
-            reflectiveQuadTo(10.3f, 18.3f)
-            lineTo(7f, 15f)
-            close()
-            moveToRelative(9.5f, -3f)
-            quadToRelative(0f, 1.05f, -0.47f, 1.99f)
-            reflectiveQuadToRelative(-1.25f, 1.54f)
-            quadToRelative(-0.25f, 0.15f, -0.51f, 0.01f)
-            reflectiveQuadTo(14f, 15.1f)
-            verticalLineTo(8.85f)
-            quadToRelative(0f, -0.3f, 0.26f, -0.44f)
-            quadToRelative(0.26f, -0.14f, 0.51f, 0.01f)
-            quadTo(15.55f, 9.05f, 16.03f, 10f)
-            reflectiveQuadToRelative(0.47f, 2f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _VolumeUp!!
-  }
+// Ionicons "volume-high", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedVolumeUp: ImageVector? = null
 
-private var _VolumeUp: ImageVector? = null
+val SimpIcons.VolumeUp: ImageVector
+    get() =
+        cachedVolumeUp ?: ImageVector
+            .Builder(
+                name = "VolumeUp",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M232,416a23.88,23.88,0,0,1-14.2-4.68,8.27,8.27,0,0,1-.66-.51L125.76,336H56a24,24,0,0,1-24-24V200a24,24,0,0,1,24-24h69.75l91.37-74.81a8.27,8.27,0,0,1,.66-.51A24,24,0,0,1,256,120V392a24,24,0,0,1-24,24ZM125.82,336Zm-.27-159.86Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M320,336a16,16,0,0,1-14.29-23.19c9.49-18.87,14.3-38,14.3-56.81,0-19.38-4.66-37.94-14.25-56.73a16,16,0,0,1,28.5-14.54C346.19,208.12,352,231.44,352,256c0,23.86-6,47.81-17.7,71.19A16,16,0,0,1,320,336Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M368,384a16,16,0,0,1-13.86-24C373.05,327.09,384,299.51,384,256c0-44.17-10.93-71.56-29.82-103.94a16,16,0,0,1,27.64-16.12C402.92,172.11,416,204.81,416,256c0,50.43-13.06,83.29-34.13,120A16,16,0,0,1,368,384Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M416,432a16,16,0,0,1-13.39-24.74C429.85,365.47,448,323.76,448,256c0-66.5-18.18-108.62-45.49-151.39a16,16,0,1,1,27-17.22C459.81,134.89,480,181.74,480,256c0,64.75-14.66,113.63-50.6,168.74A16,16,0,0,1,416,432Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedVolumeUp = it }

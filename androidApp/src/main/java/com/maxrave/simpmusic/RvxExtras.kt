@@ -30,21 +30,25 @@ internal suspend fun translateToIndonesian(lines: List<String>): List<String>? =
         try {
             val result = MutableList(lines.size) { "" }
             val real = lines.indices.filter { lines[it].any(Char::isLetter) }
-            for (chunk in real.chunked(30)) {
-                val text = chunk.map { lines[it].replace('\n', ' ') }
-                var (translated, source) = requestTranslation(text.joinToString("\n"))
-                // Indonesian and Malay are left alone. Detection is per chunk, so one such chunk does not stop the rest.
-                if (source == "id" || source == "ms") continue
-                var parts = translated.trimEnd('\n').split("\n")
-                // The endpoint now and then merges lines; asking one at a time keeps them aligned.
-                if (parts.size != text.size) parts = text.map { requestTranslation(it).first.replace('\n', ' ') }
-                chunk.forEachIndexed { i, index ->
-                    val line = parts[i].trim()
-                    if (!line.equals(lines[index].trim(), ignoreCase = true)) result[index] = line
-                }
+            val text = real.map { lines[it].replace('\n', ' ') }
+            // Google first; when it refuses (429 is its "too many requests"), MyMemory is asked instead
+            // and Google is left alone for a while.
+            var parts: List<String>? = null
+            if (System.currentTimeMillis() >= googleBlockedUntil) {
+                parts =
+                    runCatching { text.chunked(30).flatMap { google(it) } }
+                        .onFailure {
+                            Log.w("RvxTranslate", "google: ${it.message}")
+                            if (it.message == "HTTP 429") googleBlockedUntil = System.currentTimeMillis() + 10 * 60_000L
+                        }.getOrNull()
+            }
+            (parts ?: myMemory(text)).forEachIndexed { i, translated ->
+                val line = translated.trim()
+                val index = real[i]
+                if (!line.equals(lines[index].trim(), ignoreCase = true)) result[index] = line
             }
             if (result.all { it.isBlank() }) {
-                RvxTranslate.status.value = null
+                RvxTranslate.status.value = tr("Lirik ini sudah bahasa Indonesia", "These lyrics are already Indonesian")
                 null
             } else {
                 RvxTranslate.status.value = null
@@ -60,6 +64,20 @@ internal suspend fun translateToIndonesian(lines: List<String>): List<String>? =
         }
     }
 
+private var googleBlockedUntil = 0L
+
+/** One line back for each line given; Indonesian and Malay come back unchanged. */
+private fun google(lines: List<String>): List<String> {
+    val (translated, source) = requestTranslation(lines.joinToString("\n"))
+    if (source == "id" || source == "ms") return lines
+    val parts = translated.trimEnd('\n').split("\n")
+    if (parts.size == lines.size) return parts
+    // Lines got merged: halving costs far fewer requests than asking line by line.
+    if (lines.size == 1) return listOf(translated.replace('\n', ' '))
+    val half = lines.size / 2
+    return google(lines.take(half)) + google(lines.drop(half))
+}
+
 /** The translated text and the language Google heard it in. */
 private fun requestTranslation(text: String): Pair<String, String> {
     val http =
@@ -70,11 +88,44 @@ private fun requestTranslation(text: String): Pair<String, String> {
     http.readTimeout = 15_000
     http.doOutput = true
     http.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+    // The default Android agent is the first to be rate limited.
+    http.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
     http.outputStream.use { it.write(("q=" + URLEncoder.encode(text, "UTF-8")).toByteArray()) }
     check(http.responseCode == 200) { "HTTP ${http.responseCode}" }
     val json = JSONArray(http.inputStream.bufferedReader().use { it.readText() })
     val parts = json.getJSONArray(0)
     return (0 until parts.length()).joinToString("") { parts.getJSONArray(it).getString(0) } to json.optString(2)
+}
+
+/** English to Indonesian through MyMemory: free, at most 500 bytes a request and a small daily allowance. */
+private fun myMemory(lines: List<String>): List<String> {
+    val groups = mutableListOf<MutableList<String>>()
+    var size = 0
+    for (line in lines) {
+        val bytes = line.toByteArray().size + 1
+        if (groups.isEmpty() || size + bytes > 450) {
+            groups.add(mutableListOf())
+            size = 0
+        }
+        groups.last().add(line)
+        size += bytes
+    }
+    return groups.flatMap { group ->
+        val parts = askMyMemory(group.joinToString("\n")).split("\n")
+        if (parts.size == group.size) parts else group.map { askMyMemory(it) }
+    }
+}
+
+private fun askMyMemory(text: String): String {
+    val http =
+        URL("https://api.mymemory.translated.net/get?langpair=en%7Cid&q=" + URLEncoder.encode(text.take(450), "UTF-8"))
+            .openConnection() as HttpURLConnection
+    http.connectTimeout = 10_000
+    http.readTimeout = 15_000
+    check(http.responseCode == 200) { "MyMemory HTTP ${http.responseCode}" }
+    val json = JSONObject(http.inputStream.bufferedReader().use { it.readText() })
+    check(json.optInt("responseStatus") == 200) { "MyMemory ${json.optString("responseStatus")}" }
+    return json.getJSONObject("responseData").getString("translatedText")
 }
 
 /** Names allowed from the guest cookie service. Anything tied to an account is left out. */

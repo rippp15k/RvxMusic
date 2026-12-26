@@ -1,11 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.simpmusic.RvxStreak
+import com.maxrave.simpmusic.ui.icon.Check
+import com.maxrave.simpmusic.ui.icon.SimpIcons
 import org.koin.compose.koinInject
 
 /** Below the shortcuts on Home: the listening streak and the songs played most. */
@@ -82,7 +80,7 @@ private fun RvxStreakCard(indonesian: Boolean) {
                 .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RvxFlame(litToday)
+            RvxFlame(litToday, Modifier.size(48.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(greeting, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
@@ -116,7 +114,7 @@ private fun RvxStreakCard(indonesian: Boolean) {
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp).clip(CircleShape).background(fill)) {
-                        if (lit) Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        if (lit) Icon(SimpIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                     Text(
                         names[((day + 3).mod(7L)).toInt()],
@@ -130,32 +128,6 @@ private fun RvxStreakCard(indonesian: Boolean) {
             }
         }
     }
-}
-
-/** Breathes once today is counted; still and faded, with no animation running, until then. */
-@Composable
-private fun RvxFlame(lit: Boolean) {
-    val scale =
-        if (lit) {
-            rememberInfiniteTransition(label = "flame").animateFloat(
-                initialValue = 1f,
-                targetValue = 1.12f,
-                animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-                label = "flamePulse",
-            )
-        } else {
-            null
-        }
-    Text(
-        "🔥",
-        fontSize = 34.sp,
-        modifier =
-            Modifier.graphicsLayer {
-                scaleX = scale?.value ?: 1f
-                scaleY = scale?.value ?: 1f
-                alpha = if (lit) 1f else 0.4f
-            },
-    )
 }
 
 @Composable

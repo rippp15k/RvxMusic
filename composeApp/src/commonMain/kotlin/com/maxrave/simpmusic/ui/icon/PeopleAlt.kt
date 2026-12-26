@@ -1,100 +1,29 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.PeopleAlt: ImageVector
-  get() {
-    if (_PeopleAlt != null) {
-      return _PeopleAlt!!
-    }
-    _PeopleAlt =
-      ImageVector.Builder(
-          name = "PeopleAlt",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(1f, 17.2f)
-            quadTo(1f, 16.35f, 1.44f, 15.64f)
-            quadTo(1.88f, 14.93f, 2.6f, 14.55f)
-            quadTo(4.15f, 13.77f, 5.75f, 13.39f)
-            reflectiveQuadTo(9f, 13f)
-            reflectiveQuadToRelative(3.25f, 0.39f)
-            reflectiveQuadToRelative(3.15f, 1.16f)
-            quadToRelative(0.72f, 0.38f, 1.16f, 1.09f)
-            reflectiveQuadTo(17f, 17.2f)
-            verticalLineTo(18f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            reflectiveQuadTo(15f, 20f)
-            horizontalLineTo(3f)
-            quadTo(2.18f, 20f, 1.59f, 19.41f)
-            reflectiveQuadTo(1f, 18f)
-            verticalLineTo(17.2f)
-            close()
-            moveTo(18.45f, 20f)
-            quadToRelative(0.28f, -0.45f, 0.41f, -0.96f)
-            quadTo(19f, 18.52f, 19f, 18f)
-            verticalLineTo(17f)
-            quadToRelative(0f, -1.1f, -0.61f, -2.11f)
-            quadTo(17.78f, 13.88f, 16.65f, 13.15f)
-            quadToRelative(1.27f, 0.15f, 2.4f, 0.51f)
-            quadToRelative(1.13f, 0.36f, 2.1f, 0.89f)
-            quadToRelative(0.9f, 0.5f, 1.38f, 1.11f)
-            reflectiveQuadTo(23f, 17f)
-            verticalLineToRelative(1f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            reflectiveQuadTo(21f, 20f)
-            horizontalLineTo(18.45f)
-            close()
-            moveTo(6.18f, 10.83f)
-            quadTo(5f, 9.65f, 5f, 8f)
-            reflectiveQuadTo(6.18f, 5.18f)
-            reflectiveQuadTo(9f, 4f)
-            reflectiveQuadToRelative(2.83f, 1.18f)
-            reflectiveQuadTo(13f, 8f)
-            reflectiveQuadToRelative(-1.17f, 2.82f)
-            reflectiveQuadTo(9f, 12f)
-            reflectiveQuadTo(6.18f, 10.83f)
-            close()
-            moveToRelative(11.65f, 0f)
-            quadTo(16.65f, 12f, 15f, 12f)
-            quadToRelative(-0.27f, 0f, -0.7f, -0.06f)
-            reflectiveQuadTo(13.6f, 11.8f)
-            quadTo(14.28f, 11f, 14.64f, 10.02f)
-            reflectiveQuadTo(15f, 8f)
-            reflectiveQuadTo(14.64f, 5.97f)
-            reflectiveQuadTo(13.6f, 4.2f)
-            quadTo(13.95f, 4.07f, 14.3f, 4.04f)
-            reflectiveQuadTo(15f, 4f)
-            quadToRelative(1.65f, 0f, 2.82f, 1.18f)
-            reflectiveQuadTo(19f, 8f)
-            reflectiveQuadToRelative(-1.18f, 2.82f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _PeopleAlt!!
-  }
+// Ionicons "people", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedPeopleAlt: ImageVector? = null
 
-private var _PeopleAlt: ImageVector? = null
+val SimpIcons.PeopleAlt: ImageVector
+    get() =
+        cachedPeopleAlt ?: ImageVector
+            .Builder(
+                name = "PeopleAlt",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M336,256c-20.56,0-40.44-9.18-56-25.84-15.13-16.25-24.37-37.92-26-61-1.74-24.62,5.77-47.26,21.14-63.76S312,80,336,80c23.83,0,45.38,9.06,60.7,25.52,15.47,16.62,23,39.22,21.26,63.63h0c-1.67,23.11-10.9,44.77-26,61C376.44,246.82,356.57,256,336,256Zm66-88h0Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M467.83,432H204.18a27.71,27.71,0,0,1-22-10.67,30.22,30.22,0,0,1-5.26-25.79c8.42-33.81,29.28-61.85,60.32-81.08C264.79,297.4,299.86,288,336,288c36.85,0,71,9,98.71,26.05,31.11,19.13,52,47.33,60.38,81.55a30.27,30.27,0,0,1-5.32,25.78A27.68,27.68,0,0,1,467.83,432Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M147,260c-35.19,0-66.13-32.72-69-72.93C76.58,166.47,83,147.42,96,133.45,108.86,119.62,127,112,147,112s38,7.66,50.93,21.57c13.1,14.08,19.5,33.09,18,53.52C213.06,227.29,182.13,260,147,260Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M212.66,291.45c-17.59-8.6-40.42-12.9-65.65-12.9-29.46,0-58.07,7.68-80.57,21.62C40.93,316,23.77,339.05,16.84,366.88a27.39,27.39,0,0,0,4.79,23.36A25.32,25.32,0,0,0,41.72,400h111a8,8,0,0,0,7.87-6.57c.11-.63.25-1.26.41-1.88,8.48-34.06,28.35-62.84,57.71-83.82a8,8,0,0,0-.63-13.39C216.51,293.42,214.71,292.45,212.66,291.45Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedPeopleAlt = it }

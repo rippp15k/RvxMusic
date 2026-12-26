@@ -1997,9 +1997,10 @@ class SharedViewModel(
         lyricsTranslations.remove(videoId)?.cancel()
         lyricsTranslations.values.removeAll { it.isCompleted }
         com.maxrave.simpmusic.RvxTranslate.status.value = null
+        com.maxrave.simpmusic.RvxTranslate.retry = { translateLyrics(videoId, lyrics, provider) }
         lyricsTranslations[videoId] =
             viewModelScope.launch {
-                if (dataStoreManager.useAITranslation.first() != TRUE) {
+                if (!rvxAiReady()) {
                     // Indonesian whatever language the app itself is set to; community translations follow that setting.
                     getMachineTranslationLyrics(videoId, lyrics)
                 } else if (provider == LyricsProvider.SIMPMUSIC) {
@@ -2072,7 +2073,7 @@ class SharedViewModel(
         videoId: String,
         lyrics: Lyrics,
     ) {
-        if (dataStoreManager.useAITranslation.first() != TRUE) {
+        if (!rvxAiReady()) {
             getMachineTranslationLyrics(videoId, lyrics)
             return
         }
@@ -2142,12 +2143,22 @@ class SharedViewModel(
 
                             else -> {
                                 Logger.w(tag, "Get AI Translate Lyrics Error: ${it.message}")
+                                getMachineTranslationLyrics(videoId, lyrics)
                             }
                         }
                     }
             }
         }
     }
+
+    /** AI translation switched on without what it needs would show nothing, so the free one is used then. */
+    private suspend fun rvxAiReady(): Boolean =
+        dataStoreManager.useAITranslation.first() == TRUE &&
+            (
+                dataStoreManager.aiApiKey.first().isNotEmpty() ||
+                    dataStoreManager.aiProvider.first() == DataStoreManager.AI_PROVIDER_KILO
+            ) &&
+            dataStoreManager.enableTranslateLyric.first() == FALSE
 
     /** English lyrics into Indonesian, for an app set to Indonesian. Never contributed as a community translation. */
     private suspend fun getMachineTranslationLyrics(
@@ -2156,7 +2167,9 @@ class SharedViewModel(
     ) {
         val language = "id"
         val saved = lyricsCanvasRepository.getSavedTranslatedLyrics(videoId, language).firstOrNull()
-        if (saved != null) {
+        // An empty copy saved earlier must not block a new try.
+        if (saved != null && saved.lines?.any { it.words.isNotBlank() } == true) {
+            com.maxrave.simpmusic.RvxTranslate.status.value = null
             updateLyrics(videoId, 0, saved.toLyrics(), true, LyricsProvider.AI, contribute = false)
             return
         }

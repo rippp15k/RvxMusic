@@ -1,5 +1,10 @@
 package com.maxrave.simpmusic
 
+import kotlinx.coroutines.flow.lastOrNull
+import kotlinx.coroutines.flow.first
+import com.maxrave.domain.repository.LocalPlaylistRepository
+import org.koin.core.context.GlobalContext
+import kotlinx.coroutines.Dispatchers
 import com.maxrave.simpmusic.RvxStreak
 import java.util.TimeZone
 import kotlinx.coroutines.delay
@@ -105,6 +110,8 @@ class MainActivity : AppCompatActivity() {
         // Every return to the screen asks; the pass itself runs at most once a day.
         viewModel.runSmartDownloadsIfDue()
         syncLibraryIfDue()
+        // Picks up what another phone saved to the account.
+        if (!ImportService.running) RvxSync.start(this)
     }
 
     // ponytail: a fixed 5-minute gap between app-open rounds, since a computer that is off costs a
@@ -212,6 +219,13 @@ class MainActivity : AppCompatActivity() {
         RvxRecent.saveCounts = { prefs.edit().putString("counts", JSONObject(it).toString()).apply() }
         lifecycleScope.launch { mediaPlayerHandler.queueData.collect { RvxRecent.record(it?.data) } }
         keepStreak()
+        // Playlists linked to YouTube Music by an older version are cut loose; they stay on the phone.
+        lifecycleScope.launch(Dispatchers.IO) {
+            val playlists = GlobalContext.get().get<LocalPlaylistRepository>()
+            playlists.getAllLocalPlaylists().first().filter { it.youtubePlaylistId != null }.forEach {
+                playlists.unsyncLocalPlaylist(it.id, "").lastOrNull()
+            }
+        }
     }
 
     @ExperimentalFoundationApi

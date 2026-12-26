@@ -14,6 +14,9 @@ object RvxTranslate {
     /** What to tell the reader when no translation is on screen; null when there is one. */
     val status = MutableStateFlow<String?>(null)
 
+    /** Asks again for the lyrics on screen. */
+    var retry: (() -> Unit)? = null
+
     fun toggle() {
         enabled.value = !enabled.value
         saveEnabled?.invoke(enabled.value)

@@ -183,6 +183,8 @@ dependencies {
     implementation(libs.legacy.support.v4)
     // Coroutines
     implementation(libs.coroutines.android)
+    implementation(libs.datastore.preferences)
+    implementation(libs.kotlinx.datetime)
 
     // Glance
     implementation(libs.glance)

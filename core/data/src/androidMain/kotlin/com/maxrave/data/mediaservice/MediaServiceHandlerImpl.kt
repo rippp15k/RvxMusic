@@ -1013,9 +1013,15 @@ internal class MediaServiceHandlerImpl(
                 val tickIntervalMs = 50L
                 var sinceLastPositionSaveMs = 0L
                 while (true) {
-                    // Nobody sees the seek bar while the app is hidden, so wake once a second there.
-                    val step = if (System.getProperty("rvx.visible") == "0") 1_000L else tickIntervalMs
-                    delay(step)
+                    // Nobody sees the seek bar while the app is hidden, so report once a second there. The
+                    // wait is cut into short naps so that coming back is noticed at once, not a second late.
+                    var step = 0L
+                    do {
+                        val hidden = System.getProperty("rvx.visible") == "0"
+                        val nap = if (hidden) 250L else tickIntervalMs
+                        delay(nap)
+                        step += nap
+                    } while (System.getProperty("rvx.visible") == "0" && step < 1_000L)
                     longTrackResume.onTick()
                     _simpleMediaState.value = SimpleMediaState.Progress(player.currentPosition)
                     sinceLastPositionSaveMs += step
@@ -2833,6 +2839,7 @@ internal class MediaServiceHandlerImpl(
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (!isPlaying) com.maxrave.domain.RvxPlayback.pausedAt = System.currentTimeMillis()
         _controlState.value = _controlState.value.copy(isPlaying = isPlaying)
         if (isPlaying) {
             pauseWhenMuted.onPlaying()

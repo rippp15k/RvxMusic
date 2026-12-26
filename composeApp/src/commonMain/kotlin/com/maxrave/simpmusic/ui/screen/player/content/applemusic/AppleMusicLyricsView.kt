@@ -170,6 +170,21 @@ internal fun AppleMusicLyricsView(
         )
         AppleMusicCompactHeader(state = state, actions = actions, typography = typography, onBack = onBack)
 
+        // Says why there is no translation on screen; a tap asks again.
+        val translationWanted by com.maxrave.simpmusic.RvxTranslate.enabled.collectAsStateWithLifecycle()
+        val translationStatus by com.maxrave.simpmusic.RvxTranslate.status.collectAsStateWithLifecycle()
+        if (translationWanted && lyricsData != null && lyricsData.translatedLyrics == null) {
+            Text(
+                text = translationStatus ?: "Terjemahan belum ada · ketuk buat coba lagi",
+                style = typography.footer,
+                color = Color.White,
+                modifier =
+                    Modifier
+                        .clickable { com.maxrave.simpmusic.RvxTranslate.retry?.invoke() }
+                        .padding(horizontal = AppleMusicLyricPaddingX, vertical = 8.dp),
+            )
+        }
+
         Box(
             modifier =
                 Modifier
@@ -222,15 +237,6 @@ internal fun AppleMusicLyricsView(
                             horizontalAlignment = Alignment.End,
                             modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
                         ) {
-                            val translationStatus by com.maxrave.simpmusic.RvxTranslate.status.collectAsStateWithLifecycle()
-                            translationStatus?.let {
-                                Text(
-                                    text = it,
-                                    style = typography.footer,
-                                    textAlign = TextAlign.End,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
                             if (lyricsData.translatedLyrics?.second == LyricsProvider.AI) {
                                 Text(
                                     text = stringResource(Res.string.ai_translated),

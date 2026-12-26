@@ -1285,13 +1285,13 @@ fun SettingScreen(
                 SettingGroup(title = stringResource(Res.string.content)) {
                     val rvxName by com.maxrave.simpmusic.RvxAccount.name.collectAsStateWithLifecycle()
                         SettingItem(
-                            title = if (rvxName == null) "Masuk dengan Google" else "Keluar",
+                            title = if (rvxName == null) "Masuk dengan Google" else "Profil",
                             subtitle = rvxName ?: "Akun RvxMusic",
                             onClick = {
                                 if (rvxName == null) {
                                     com.maxrave.simpmusic.RvxAccount.signIn()
                                 } else {
-                                    com.maxrave.simpmusic.RvxAccount.signOut()
+                                    com.maxrave.simpmusic.RvxAccount.openProfile()
                                 }
                             },
                         )

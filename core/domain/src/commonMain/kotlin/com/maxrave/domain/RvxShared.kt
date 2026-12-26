@@ -12,3 +12,9 @@ object RvxChords {
 object RvxGuest {
     var cookie: String? = null
 }
+
+/** When playback last stopped, in wall clock milliseconds. */
+object RvxPlayback {
+    @kotlin.concurrent.Volatile
+    var pausedAt = 0L
+}

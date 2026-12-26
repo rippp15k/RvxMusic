@@ -1,64 +1,26 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Favorite: ImageVector
-  get() {
-    if (_Favorite != null) {
-      return _Favorite!!
-    }
-    _Favorite =
-      ImageVector.Builder(
-          name = "Favorite",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(11.29f, 20.2f)
-            quadTo(10.93f, 20.08f, 10.65f, 19.8f)
-            lineTo(8.93f, 18.23f)
-            quadTo(6.28f, 15.8f, 4.14f, 13.41f)
-            quadTo(2f, 11.02f, 2f, 8.15f)
-            quadTo(2f, 5.8f, 3.58f, 4.22f)
-            reflectiveQuadTo(7.5f, 2.65f)
-            quadToRelative(1.33f, 0f, 2.5f, 0.56f)
-            reflectiveQuadToRelative(2f, 1.54f)
-            quadTo(12.83f, 3.77f, 14f, 3.21f)
-            reflectiveQuadTo(16.5f, 2.65f)
-            quadToRelative(2.35f, 0f, 3.93f, 1.57f)
-            reflectiveQuadTo(22f, 8.15f)
-            quadToRelative(0f, 2.88f, -2.13f, 5.28f)
-            reflectiveQuadToRelative(-4.82f, 4.83f)
-            lineToRelative(-1.7f, 1.55f)
-            quadToRelative(-0.28f, 0.27f, -0.64f, 0.4f)
-            reflectiveQuadTo(12f, 20.33f)
-            reflectiveQuadTo(11.29f, 20.2f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Favorite!!
-  }
+// Ionicons "heart", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedFavorite: ImageVector? = null
 
-private var _Favorite: ImageVector? = null
+val SimpIcons.Favorite: ImageVector
+    get() =
+        cachedFavorite ?: ImageVector
+            .Builder(
+                name = "Favorite",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M256,448a32,32,0,0,1-18-5.57c-78.59-53.35-112.62-89.93-131.39-112.8-40-48.75-59.15-98.8-58.61-153C48.63,114.52,98.46,64,159.08,64c44.08,0,74.61,24.83,92.39,45.51a6,6,0,0,0,9.06,0C278.31,88.81,308.84,64,352.92,64,413.54,64,463.37,114.52,464,176.64c.54,54.21-18.63,104.26-58.61,153-18.77,22.87-52.8,59.45-131.39,112.8A32,32,0,0,1,256,448Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedFavorite = it }

@@ -3304,12 +3304,9 @@ fun LocalPlaylistBottomSheet(
     isBottomSheetVisible: Boolean,
     onDismiss: () -> Unit,
     title: String,
-    ytPlaylistId: String? = null,
     onEditTitle: (newTitle: String) -> Unit,
     onEditThumbnail: (newThumbnailUri: String) -> Unit,
     onAddToQueue: () -> Unit,
-    onSync: () -> Unit,
-    onUpdatePlaylist: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -3447,41 +3444,9 @@ fun LocalPlaylistBottomSheet(
                     ) {
                         onAddToQueue()
                     }
-                    ActionButton(
-                        icon =
-                            if (ytPlaylistId != null) {
-                                SimpIcons.SyncDisabled
-                            } else {
-                                SimpIcons.Sync
-                            },
-                        text =
-                            if (ytPlaylistId != null) {
-                                Res.string.synced
-                            } else {
-                                Res.string.sync
-                            },
-                    ) {
-                        onSync()
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Update,
-                        text = Res.string.update_playlist,
-                        enable = (ytPlaylistId != null),
-                    ) {
-                        onUpdatePlaylist()
-                    }
                     ActionButton(icon = SimpIcons.Delete, text = Res.string.delete_playlist) {
                         onDelete()
                         hideModalBottomSheet()
-                    }
-                    val shareTitle = stringResource(Res.string.share_url)
-                    ActionButton(
-                        icon = SimpIcons.Share,
-                        text = if (ytPlaylistId != null) Res.string.share else Res.string.sync_first,
-                        enable = (ytPlaylistId != null),
-                    ) {
-                        val url = "https://music.youtube.com/playlist?list=${ytPlaylistId?.replaceFirst("VL", "")}"
-                        shareUrl(shareTitle, url)
                     }
                     EndOfModalBottomSheet()
                 }

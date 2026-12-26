@@ -33,7 +33,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.koin.core.context.GlobalContext
-import kotlin.math.abs
 
 /** Runs a playlist import in a foreground service, so it survives leaving or swiping away the app. */
 class ImportService : Service() {
@@ -160,6 +159,7 @@ class ImportService : Service() {
 
         var added = 0
         var done = 0
+        val missed = mutableListOf<String>()
         // Tracks the server already resolved to a YouTube id go straight in, no searching on the phone.
         val (ready, unresolved) = tracks.partition { it.optString("videoId").isNotEmpty() }
         for (track in ready) {
@@ -185,9 +185,13 @@ class ImportService : Service() {
                 show(song)
             }
             done += batch.size
+            batch.zip(matches).filter { it.second == null }.forEach { missed += "${it.first.optString("title")} - ${it.first.optString("artist")}" }
             report("$done/${tracks.size} • ${batch.last().optString("title")} - ${batch.last().optString("artist")}")
         }
-        return tr("Selesai: $added dari ${tracks.size} lagu masuk ke “$name”", "Done: $added of ${tracks.size} songs added to “$name”")
+        val summary = tr("Selesai: $added dari ${tracks.size} lagu masuk ke “$name”", "Done: $added of ${tracks.size} songs added to “$name”")
+        if (missed.isEmpty()) return summary
+        return summary + "\n" + tr("Tidak ketemu versi aslinya: ", "No original version found: ") +
+            missed.take(10).joinToString("; ") + if (missed.size > 10) " …" else ""
     }
 
     private fun show(song: SongEntity) {
@@ -215,15 +219,7 @@ class ImportService : Service() {
         )
     }
 
-    private fun words(value: String) =
-        value
-            .lowercase()
-            .replace(Regex("\\(.*?\\)|\\[.*?]|feat\\..*| - .*remaster.*"), " ")
-            .split(Regex("[^\\p{L}\\p{N}]+"))
-            .filter { it.isNotEmpty() }
-            .toSet()
-
-    /** Scores candidates on title, artist and length; tries the title alone if the first search misses. */
+    /** Looks in several wordings and takes the best result by the same singer; see [SongMatch]. */
     private suspend fun match(
         search: SearchRepository,
         track: JSONObject,
@@ -231,28 +227,26 @@ class ImportService : Service() {
         val title = track.optString("title")
         val artist = track.optString("artist")
         val seconds = (track.optLong("ms") / 1000).toInt()
-        val wanted = words(title)
-        val singers = words(artist)
 
-        fun score(song: SongsResult): Int {
-            val titleHit = if (wanted.isEmpty()) 0 else words(song.title.orEmpty()).intersect(wanted).size * 60 / wanted.size
-            val artistHit = if (words(song.artists?.joinToString(" ") { it.name }.orEmpty()).any { it in singers }) 30 else 0
-            val gap = abs((song.durationSeconds ?: 0) - seconds)
-            return titleHit + artistHit + if (gap <= 3) 20 else if (gap <= 10) 10 else 0
-        }
+        fun score(song: SongsResult) =
+            SongMatch.score(title, artist, seconds, song.title.orEmpty(), song.artists.orEmpty().map { it.name }, song.durationSeconds ?: 0)
 
-        for (query in listOf("$title $artist", title)) {
-            val best =
+        var best: Pair<SongsResult, Int>? = null
+        for (query in listOf("$title $artist", "$artist $title", title).distinct()) {
+            val found =
                 search
                     .getSearchDataSong(query)
                     .lastOrNull()
                     ?.data
                     .orEmpty()
-                    .take(8)
-                    .maxByOrNull(::score)
-            if (best != null && score(best) >= 50) return best
+                    .take(10)
+                    .mapNotNull { song -> score(song)?.let { song to it } }
+                    .maxByOrNull { it.second }
+            if (found != null && found.second > (best?.second ?: Int.MIN_VALUE)) best = found
+            // Right title, right singer, right length: no need to ask again.
+            if ((best?.second ?: 0) >= 240) break
         }
-        return null
+        return best?.first
     }
 
     class Item(

@@ -1,6 +1,7 @@
 package com.maxrave.simpmusic
 
 import android.content.Context
+import android.util.Base64
 import android.util.Log
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
@@ -13,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.koin.core.context.GlobalContext
@@ -26,8 +28,8 @@ import java.net.URL
  * One pass runs at app start, when the app is left, and after an import.
  */
 object RvxSync {
-    private const val BASE = "https://gnvrbxlsycdlapypeygs.supabase.co"
-    private const val KEY = "sb_publishable_ePWOloHzFEs1TGD4OUdjgg_FAXEM_pe"
+    const val BASE = "https://gnvrbxlsycdlapypeygs.supabase.co"
+    const val KEY = "sb_publishable_ePWOloHzFEs1TGD4OUdjgg_FAXEM_pe"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
 
@@ -41,8 +43,26 @@ object RvxSync {
                 val playlists = koin.get<LocalPlaylistRepository>()
                 val songs = koin.get<SongRepository>()
                 runCatching { sync(app, playlists, songs) }.onFailure { e -> Log.w("RvxSync", "sync failed: ${e.message}") }
+                // Separate, so a missing table does not stop the playlist backup.
+                runCatching { RvxCloud.sync(app, songs, accessToken(app)) }.onFailure { e -> Log.w("RvxSync", "account data: ${e.message}") }
             }
     }
+
+    /** One full pass, waited for; throws when anything was not saved. Used before signing out. */
+    fun syncNow(context: Context) {
+        val app = context.applicationContext
+        runBlocking(Dispatchers.IO) {
+            job?.join()
+            val koin = GlobalContext.get()
+            val songs = koin.get<SongRepository>()
+            sync(app, koin.get<LocalPlaylistRepository>(), songs)
+            RvxCloud.sync(app, songs, accessToken(app))
+        }
+    }
+
+    /** The account id carried inside the access token. */
+    fun userId(token: String): String =
+        JSONObject(String(Base64.decode(token.split(".")[1], Base64.URL_SAFE))).getString("sub")
 
     @Synchronized
     fun stop(context: Context) {
@@ -68,13 +88,26 @@ object RvxSync {
         val synced = names.toMutableSet()
 
         for (playlist in local) {
+            val row = remote[playlist.title]
+            val baseKey = "base:${playlist.title}"
+            var ids = playlist.tracks.orEmpty()
+            // Songs removed on another phone since the last sync go here too.
+            val base = state.getString(baseKey, null)?.let { saved -> JSONArray(saved).let { a -> List(a.length()) { a.getString(it) }.toSet() } }
+            if (row != null && base != null && playlist.title in known) {
+                val gone = base - idsOf(row.getJSONArray("tracks")).toSet()
+                if (gone.any { it in ids }) {
+                    val found = songs.getSongsByListVideoId(gone.toList()).first().associateBy { it.videoId }
+                    playlists.getPlaylistRows(playlist.id).filter { it.songId in gone }.forEach { pair ->
+                        found[pair.songId]?.let { playlists.removeTrackFromLocalPlaylist(playlist.id, it, pair.id, "", "", "").lastOrNull() }
+                    }
+                    ids = ids - gone
+                }
+            }
             val tracks = JSONArray()
-            val ids = playlist.tracks.orEmpty()
             if (ids.isNotEmpty()) {
                 val found = songs.getSongsByListVideoId(ids).first().associateBy { it.videoId }
                 ids.mapNotNull { found[it] }.forEach { tracks.put(toJson(it)) }
             }
-            val row = remote[playlist.title]
             // Never synced on this install (new phone, or a restore cut short): merge the cloud
             // songs in first, so a shorter local copy cannot replace the backup.
             if (row != null && playlist.title !in known) {
@@ -83,6 +116,19 @@ object RvxSync {
                 for (i in 0 until cloud.length()) {
                     val json = cloud.getJSONObject(i)
                     if (json.getString("videoId") in have) continue
+                    val song = fromJson(json)
+                    songs.insertSong(song).lastOrNull()
+                    playlists.addTrackToLocalPlaylist(playlist.id, song, "", "", "").lastOrNull()
+                    tracks.put(json)
+                }
+            } else if (row != null && base != null) {
+                // Songs added on another phone since the last sync come here.
+                val cloud = row.getJSONArray("tracks")
+                val have = ids.toSet()
+                for (i in 0 until cloud.length()) {
+                    val json = cloud.getJSONObject(i)
+                    val id = json.getString("videoId")
+                    if (id in have || id in base) continue
                     val song = fromJson(json)
                     songs.insertSong(song).lastOrNull()
                     playlists.addTrackToLocalPlaylist(playlist.id, song, "", "", "").lastOrNull()
@@ -97,6 +143,7 @@ object RvxSync {
                 request("POST", "/rest/v1/playlists", token, body.toString())
                 request("DELETE", "/rest/v1/playlists?id=eq.${row.getString("id")}", token)
             }
+            state.edit().putString(baseKey, JSONArray(idsOf(tracks)).toString()).apply()
         }
 
         for ((name, row) in remote) {
@@ -128,7 +175,7 @@ object RvxSync {
 
     private fun idsOf(tracks: JSONArray) = (0 until tracks.length()).map { tracks.getJSONObject(it).getString("videoId") }
 
-    private fun toJson(song: SongEntity) =
+    fun toJson(song: SongEntity) =
         JSONObject()
             .put("videoId", song.videoId)
             .put("title", song.title)
@@ -140,7 +187,7 @@ object RvxSync {
             .put("thumbnail", song.thumbnails.orEmpty())
             .put("videoType", song.videoType)
 
-    private fun fromJson(json: JSONObject): SongEntity {
+    fun fromJson(json: JSONObject): SongEntity {
         fun list(key: String) = json.optJSONArray(key)?.let { array -> List(array.length()) { array.getString(it) } }
         return SongEntity(
             videoId = json.getString("videoId"),
@@ -181,6 +228,7 @@ object RvxSync {
         path: String,
         token: String?,
         body: String? = null,
+        headers: Map<String, String> = emptyMap(),
     ): String {
         val http = URL(BASE + path).openConnection() as HttpURLConnection
         http.requestMethod = method
@@ -189,6 +237,7 @@ object RvxSync {
         http.setRequestProperty("apikey", KEY)
         http.setRequestProperty("Content-Type", "application/json")
         token?.let { http.setRequestProperty("Authorization", "Bearer $it") }
+        headers.forEach { (name, value) -> http.setRequestProperty(name, value) }
         if (body != null) {
             http.doOutput = true
             http.outputStream.use { it.write(body.toByteArray()) }

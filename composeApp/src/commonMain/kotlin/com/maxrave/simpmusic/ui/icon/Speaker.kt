@@ -1,88 +1,28 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Speaker: ImageVector
-  get() {
-    if (_Speaker != null) {
-      return _Speaker!!
-    }
-    _Speaker =
-      ImageVector.Builder(
-          name = "Speaker",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(17f, 22f)
-            horizontalLineTo(7f)
-            quadTo(6.18f, 22f, 5.59f, 21.41f)
-            reflectiveQuadTo(5f, 20f)
-            verticalLineTo(4f)
-            quadTo(5f, 3.17f, 5.59f, 2.59f)
-            reflectiveQuadTo(7f, 2f)
-            horizontalLineTo(17f)
-            quadToRelative(0.82f, 0f, 1.41f, 0.59f)
-            reflectiveQuadTo(19f, 4f)
-            verticalLineTo(20f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            reflectiveQuadTo(17f, 22f)
-            close()
-            moveTo(13.41f, 8.41f)
-            quadTo(14f, 7.82f, 14f, 7f)
-            reflectiveQuadTo(13.41f, 5.59f)
-            reflectiveQuadTo(12f, 5f)
-            reflectiveQuadTo(10.59f, 5.59f)
-            quadTo(10f, 6.18f, 10f, 7f)
-            reflectiveQuadToRelative(0.59f, 1.41f)
-            reflectiveQuadTo(12f, 9f)
-            reflectiveQuadTo(13.41f, 8.41f)
-            close()
-            moveToRelative(1.41f, 9.41f)
-            quadTo(16f, 16.65f, 16f, 15f)
-            reflectiveQuadTo(14.83f, 12.18f)
-            reflectiveQuadTo(12f, 11f)
-            reflectiveQuadTo(9.18f, 12.18f)
-            reflectiveQuadTo(8f, 15f)
-            reflectiveQuadToRelative(1.18f, 2.82f)
-            reflectiveQuadTo(12f, 19f)
-            reflectiveQuadToRelative(2.83f, -1.18f)
-            close()
-            moveTo(10.59f, 16.41f)
-            quadTo(10f, 15.83f, 10f, 15f)
-            reflectiveQuadToRelative(0.59f, -1.41f)
-            reflectiveQuadTo(12f, 13f)
-            reflectiveQuadToRelative(1.41f, 0.59f)
-            quadTo(14f, 14.18f, 14f, 15f)
-            reflectiveQuadToRelative(-0.59f, 1.41f)
-            reflectiveQuadTo(12f, 17f)
-            reflectiveQuadTo(10.59f, 16.41f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Speaker!!
-  }
+// Ionicons "volume-medium", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedSpeaker: ImageVector? = null
 
-private var _Speaker: ImageVector? = null
+val SimpIcons.Speaker: ImageVector
+    get() =
+        cachedSpeaker ?: ImageVector
+            .Builder(
+                name = "Speaker",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M264,416.19a23.92,23.92,0,0,1-14.21-4.69l-.66-.51-91.46-75H88a24,24,0,0,1-24-24V200a24,24,0,0,1,24-24h69.65l91.46-75,.66-.51A24,24,0,0,1,288,119.83V392.17a24,24,0,0,1-24,24Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M352,336a16,16,0,0,1-14.29-23.18c9.49-18.9,14.3-38,14.3-56.82,0-19.36-4.66-37.92-14.25-56.73a16,16,0,0,1,28.5-14.54C378.2,208.16,384,231.47,384,256c0,23.83-6,47.78-17.7,71.18A16,16,0,0,1,352,336Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M400,384a16,16,0,0,1-13.87-24C405,327.05,416,299.45,416,256c0-44.12-10.94-71.52-29.83-103.95A16,16,0,0,1,413.83,136C434.92,172.16,448,204.88,448,256c0,50.36-13.06,83.24-34.12,120A16,16,0,0,1,400,384Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedSpeaker = it }

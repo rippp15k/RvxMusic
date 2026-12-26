@@ -94,6 +94,10 @@
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <activity
+            android:name="com.maxrave.simpmusic.ProfileActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity
             android:name=".WelcomeActivity"
             android:exported="false"
             android:launchMode="singleTask"

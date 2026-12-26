@@ -182,19 +182,42 @@ class WelcomeActivity : Activity() {
                 }
             runOnUiThread {
                 result
-                    .onSuccess {
-                        prefs(this)
-                            .edit()
-                            .putString("access_token", it.getString("access_token"))
-                            .putString("refresh_token", it.getString("refresh_token"))
-                            .apply()
-                        publish(this)
-                        RvxSync.start(this)
-                        toast(t("Berhasil masuk", "Signed in"))
-                        done()
+                    .onSuccess { session ->
+                        val id = session.optJSONObject("user")?.optString("id").orEmpty()
+                        val owner = prefs(this).getString("owner", null)
+                        if (owner != null && id != owner) {
+                            // Signing in would copy what is on this phone into a different account.
+                            android.app.AlertDialog
+                                .Builder(this)
+                                .setTitle(t("Akun berbeda", "Different account"))
+                                .setMessage(t("HP ini berisi data dari akun lain (playlist, lagu disukai, riwayat). Kalau lanjut, data itu ikut masuk ke akun ini.", "This phone holds another account's playlists, likes and history. Continuing copies them into this account."))
+                                .setNegativeButton(t("Batal", "Cancel"), null)
+                                .setPositiveButton(t("Lanjut", "Continue")) { _, _ -> finishSignIn(session, id) }
+                                .show()
+                        } else {
+                            finishSignIn(session, id)
+                        }
                     }.onFailure { toast(t("Login gagal, coba lagi", "Sign-in failed, try again") + " (${it.message})") }
             }
         }.start()
+    }
+
+    private fun finishSignIn(
+        it: JSONObject,
+        id: String,
+    ) {
+        prefs(this)
+            .edit()
+            .putString("owner", id)
+            .putString("access_token", it.getString("access_token"))
+            .putString("refresh_token", it.getString("refresh_token"))
+            .putString("google_avatar", it.optJSONObject("user")?.optJSONObject("user_metadata")?.optString("avatar_url"))
+            .apply()
+        publish(this)
+        RvxSync.start(this)
+        loadName(applicationContext)
+        toast(t("Berhasil masuk", "Signed in"))
+        done()
     }
 
     private fun done() {
@@ -216,6 +239,7 @@ class WelcomeActivity : Activity() {
         /** Publishes the signed-in name, read from the stored Supabase token, to the shared UI. */
         fun publish(context: Context) {
             val token = prefs(context).getString("access_token", null)
+            val chosen = prefs(context).getString("display_name", null)
             RvxAccount.name.value =
                 token?.let {
                     runCatching {
@@ -226,8 +250,24 @@ class WelcomeActivity : Activity() {
                             ?.optString("full_name")
                             .orEmpty()
                             .ifBlank { json.optString("email", "Akun Google") }
+                            .let { google -> chosen ?: google }
                     }.getOrNull()
                 }
+        }
+
+        /** A phone that just signed in has no profile name stored yet. */
+        fun loadName(app: Context) {
+            if (prefs(app).getString("refresh_token", null) == null || prefs(app).getString("display_name", null) != null) return
+            Thread {
+                runCatching {
+                    val rows = org.json.JSONArray(RvxSync.request("GET", "/rest/v1/profiles?select=display_name", RvxSync.accessToken(app)))
+                    val name = rows.getJSONObject(0).getString("display_name")
+                    if (name.isNotBlank()) {
+                        prefs(app).edit().putString("display_name", name).apply()
+                        RvxAccount.name.value = name
+                    }
+                }
+            }.start()
         }
 
         fun bind(context: Context) {
@@ -237,11 +277,18 @@ class WelcomeActivity : Activity() {
             }
             RvxAccount.signOut = {
                 RvxSync.stop(app)
-                prefs(app).edit().remove("access_token").remove("refresh_token").apply()
+                prefs(app).edit().remove("access_token").remove("refresh_token").remove("display_name").remove("google_avatar").apply()
                 publish(app)
+            }
+            RvxAccount.openProfile = {
+                app.startActivity(Intent(app, ProfileActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            prefs(app).getString("access_token", null)?.let { token ->
+                runCatching { prefs(app).edit().putString("owner", RvxSync.userId(token)).apply() }
             }
             publish(app)
             RvxSync.start(app)
+            loadName(app)
         }
 
         fun shouldShow(context: Context) = !prefs(context).getBoolean(SEEN, false)

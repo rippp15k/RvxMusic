@@ -311,57 +311,8 @@ internal class LocalPlaylistRepositoryImpl(
                     )
                 }
             }
-            val ytPlaylistId = playlist.id
-            val id = ytPlaylistId.verifyYouTubePlaylistId()
-            youTube
-                .customQuery(browseId = id, setLogin = true)
-                .onSuccess { res ->
-                    val listContent: ArrayList<MusicShelfRenderer.Content> = arrayListOf()
-                    val data =
-                        res.contents
-                            ?.twoColumnBrowseResultsRenderer
-                            ?.secondaryContents
-                            ?.sectionListRenderer
-                            ?.contents
-                            ?.firstOrNull()
-                            ?.musicPlaylistShelfRenderer
-                            ?.contents
-                    data?.let { listContent.addAll(it) }
-                    // Follow the track shelf's own continuation, as the playlist screen does. The
-                    // section list's token leads to a carousel of other playlists, not to the next
-                    // tracks, so every track past the first page (100) was left without a setVideoId.
-                    var continueParam = res.getPlaylistContinuation()
-                    // A token seen twice would loop forever.
-                    val seenContinuations = mutableSetOf<String>()
-                    while (continueParam != null && seenContinuations.add(continueParam)) {
-                        youTube
-                            .customQuery(
-                                "",
-                                continuation = continueParam,
-                                setLogin = true,
-                            ).onSuccess { values ->
-                                values.playlistContinuationContents()?.let { listContent.addAll(it) }
-                                continueParam = values.getPlaylistContinuation()
-                            }.onFailure { continueParam = null }
-                    }
-                    if (listContent.isEmpty()) {
-                        emit(LocalResource.Error("Can't get setVideoId"))
-                    }
-                    val parsed = parseSetVideoId(ytPlaylistId, listContent)
-                    if (parsed.isEmpty()) {
-                        emit(LocalResource.Error("Can't get setVideoId"))
-                    }
-                    parsed.forEach { setVideoId ->
-                        localDataSource.insertSetVideoId(setVideoId)
-                    }
-                    localDataSource.updateLocalPlaylistYouTubePlaylistSyncState(
-                        localPlaylistId,
-                        Synced,
-                    )
-                    emit(LocalResource.Success(successMessage))
-                }.onFailure {
-                    emit(LocalResource.Error("Can't get setVideoId"))
-                }
+            localDataSource.unsyncLocalPlaylist(localPlaylistId)
+            emit(LocalResource.Success(successMessage))
         }.flowOn(
             Dispatchers.IO,
         )

@@ -1,124 +1,26 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Lyrics: ImageVector
-  get() {
-    if (_Lyrics != null) {
-      return _Lyrics!!
-    }
-    _Lyrics =
-      ImageVector.Builder(
-          name = "Lyrics",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(7f, 14f)
-            horizontalLineTo(9f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(10f, 13.43f, 10f, 13f)
-            reflectiveQuadTo(9.71f, 12.29f)
-            reflectiveQuadTo(9f, 12f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 12f, 6.29f, 12.29f)
-            reflectiveQuadTo(6f, 13f)
-            reflectiveQuadToRelative(0.29f, 0.71f)
-            reflectiveQuadTo(7f, 14f)
-            close()
-            moveTo(19f, 12f)
-            quadToRelative(-1.25f, 0f, -2.13f, -0.88f)
-            reflectiveQuadTo(16f, 9f)
-            reflectiveQuadTo(16.88f, 6.88f)
-            reflectiveQuadTo(19f, 6f)
-            quadToRelative(0.28f, 0f, 0.53f, 0.05f)
-            reflectiveQuadTo(20f, 6.18f)
-            verticalLineTo(2f)
-            quadTo(20f, 1.57f, 20.29f, 1.29f)
-            reflectiveQuadTo(21f, 1f)
-            horizontalLineToRelative(2f)
-            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
-            reflectiveQuadTo(24f, 2f)
-            quadToRelative(0f, 0.42f, -0.29f, 0.71f)
-            reflectiveQuadTo(23f, 3f)
-            horizontalLineTo(22f)
-            verticalLineTo(9f)
-            quadToRelative(0f, 1.25f, -0.88f, 2.13f)
-            reflectiveQuadTo(19f, 12f)
-            close()
-            moveTo(7f, 11f)
-            horizontalLineToRelative(5f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(13f, 10.43f, 13f, 10f)
-            quadTo(13f, 9.57f, 12.71f, 9.29f)
-            reflectiveQuadTo(12f, 9f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 9f, 6.29f, 9.29f)
-            reflectiveQuadTo(6f, 10f)
-            reflectiveQuadToRelative(0.29f, 0.71f)
-            reflectiveQuadTo(7f, 11f)
-            close()
-            moveTo(7f, 8f)
-            horizontalLineToRelative(5f)
-            quadToRelative(0.43f, 0f, 0.71f, -0.29f)
-            quadTo(13f, 7.43f, 13f, 7f)
-            reflectiveQuadTo(12.71f, 6.29f)
-            reflectiveQuadTo(12f, 6f)
-            horizontalLineTo(7f)
-            quadTo(6.58f, 6f, 6.29f, 6.29f)
-            reflectiveQuadTo(6f, 7f)
-            reflectiveQuadTo(6.29f, 7.71f)
-            reflectiveQuadTo(7f, 8f)
-            close()
-            moveTo(6f, 18f)
-            lineTo(3.7f, 20.3f)
-            quadTo(3.55f, 20.45f, 3.38f, 20.53f)
-            reflectiveQuadTo(3f, 20.6f)
-            quadToRelative(-0.4f, 0f, -0.7f, -0.29f)
-            reflectiveQuadTo(2f, 19.58f)
-            verticalLineTo(4f)
-            quadTo(2f, 3.17f, 2.59f, 2.59f)
-            reflectiveQuadTo(4f, 2f)
-            horizontalLineTo(15f)
-            quadToRelative(0.78f, 0f, 1.36f, 0.47f)
-            reflectiveQuadTo(16.95f, 3.7f)
-            quadToRelative(0f, 0.35f, -0.16f, 0.63f)
-            reflectiveQuadTo(16.35f, 4.77f)
-            quadToRelative(-1.1f, 0.68f, -1.73f, 1.8f)
-            reflectiveQuadTo(14f, 9f)
-            quadToRelative(0f, 1.35f, 0.66f, 2.5f)
-            reflectiveQuadToRelative(1.84f, 1.82f)
-            quadToRelative(0.55f, 0.32f, 0.88f, 0.86f)
-            reflectiveQuadToRelative(0.32f, 1.19f)
-            quadToRelative(0f, 1.13f, -0.79f, 1.88f)
-            reflectiveQuadTo(15f, 18f)
-            horizontalLineTo(6f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Lyrics!!
-  }
+// Ionicons "chatbubble-ellipses", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedLyrics: ImageVector? = null
 
-private var _Lyrics: ImageVector? = null
+val SimpIcons.Lyrics: ImageVector
+    get() =
+        cachedLyrics ?: ImageVector
+            .Builder(
+                name = "Lyrics",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M398,81.84A227.4,227.4,0,0,0,255.82,32C194.9,32,138,55.47,95.46,98.09,54.35,139.33,31.82,193.78,32,251.37A215.66,215.66,0,0,0,67.65,370.13l.19.27c.28.41.57.82.86,1.22s.65.92.73,1.05l.22.4c1.13,2,2,4.44,1.23,6.9L52.46,446.63a29.13,29.13,0,0,0-1.2,7.63A25.69,25.69,0,0,0,76.83,480a29.44,29.44,0,0,0,10.45-2.29l67.49-24.36.85-.33a14.75,14.75,0,0,1,5.8-1.15,15.12,15.12,0,0,1,5.37,1c1.62.63,16.33,6.26,31.85,10.6,12.9,3.6,39.74,9,60.77,9,59.65,0,115.35-23.1,156.83-65.06C457.36,365.77,480,310.42,480,251.49a213.5,213.5,0,0,0-4.78-45C464.88,157.87,437.46,113.59,398,81.84ZM87.48,380h0ZM160,288a32,32,0,1,1,32-32A32,32,0,0,1,160,288Zm96,0a32,32,0,1,1,32-32A32,32,0,0,1,256,288Zm96,0a32,32,0,1,1,32-32A32,32,0,0,1,352,288Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedLyrics = it }

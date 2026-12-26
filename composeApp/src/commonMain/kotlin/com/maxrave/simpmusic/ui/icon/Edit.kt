@@ -1,71 +1,28 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Edit: ImageVector
-  get() {
-    if (_Edit != null) {
-      return _Edit!!
-    }
-    _Edit =
-      ImageVector.Builder(
-          name = "Edit",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(4f, 21f)
-            quadTo(3.58f, 21f, 3.29f, 20.71f)
-            quadTo(3f, 20.43f, 3f, 20f)
-            verticalLineTo(17.58f)
-            quadToRelative(0f, -0.4f, 0.15f, -0.76f)
-            reflectiveQuadTo(3.58f, 16.18f)
-            lineTo(16.2f, 3.57f)
-            quadTo(16.5f, 3.3f, 16.86f, 3.15f)
-            reflectiveQuadTo(17.63f, 3f)
-            quadToRelative(0.4f, 0f, 0.78f, 0.15f)
-            reflectiveQuadTo(19.05f, 3.6f)
-            lineTo(20.43f, 5f)
-            quadToRelative(0.3f, 0.27f, 0.44f, 0.65f)
-            reflectiveQuadTo(21f, 6.4f)
-            quadToRelative(0f, 0.4f, -0.14f, 0.76f)
-            reflectiveQuadTo(20.43f, 7.82f)
-            lineTo(7.83f, 20.43f)
-            quadTo(7.55f, 20.7f, 7.19f, 20.85f)
-            quadTo(6.83f, 21f, 6.43f, 21f)
-            horizontalLineTo(4f)
-            close()
-            moveTo(17.6f, 7.8f)
-            lineTo(19f, 6.4f)
-            lineTo(17.6f, 5f)
-            lineTo(16.2f, 6.4f)
-            lineToRelative(1.4f, 1.4f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Edit!!
-  }
+// Ionicons "create-outline", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedEdit: ImageVector? = null
 
-private var _Edit: ImageVector? = null
+val SimpIcons.Edit: ImageVector
+    get() =
+        cachedEdit ?: ImageVector
+            .Builder(
+                name = "Edit",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M384,224V408a40,40,0,0,1-40,40H104a40,40,0,0,1-40-40V168a40,40,0,0,1,40-40H271.48"), stroke = SolidColor(Color.Black), strokeLineWidth = 32.0f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+                addPath(pathData = addPathNodes("M459.94,53.25a16.06,16.06,0,0,0-23.22-.56L424.35,65a8,8,0,0,0,0,11.31l11.34,11.32a8,8,0,0,0,11.34,0l12.06-12C465.19,69.54,465.76,59.62,459.94,53.25Z"), fill = SolidColor(Color.Black))
+                addPath(pathData = addPathNodes("M399.34,90,218.82,270.2a9,9,0,0,0-2.31,3.93L208.16,299a3.91,3.91,0,0,0,4.86,4.86l24.85-8.35a9,9,0,0,0,3.93-2.31L422,112.66A9,9,0,0,0,422,100L412.05,90A9,9,0,0,0,399.34,90Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedEdit = it }

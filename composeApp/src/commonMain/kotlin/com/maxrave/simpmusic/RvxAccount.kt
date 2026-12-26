@@ -7,5 +7,6 @@ object RvxAccount {
     val name = MutableStateFlow<String?>(null)
     var signIn: () -> Unit = {}
     var signOut: () -> Unit = {}
+    var openProfile: () -> Unit = {}
     var importPlaylist: () -> Unit = {}
 }

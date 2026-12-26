@@ -1,6 +1,18 @@
 # Changelog RvxMusic
 
 ## Terbaru
+- Sinkron playlist ke YouTube Music dihapus. Playlist yang dulu tersambung dilepas, isinya tetap ada di HP.
+- Akun: lagu yang di-unlike atau dihapus dari playlist di HP lain ikut hilang, lagu yang ditambah ikut masuk; sinkron juga jalan saat app dibuka. Login akun berbeda di HP yang sama sekarang tanya dulu.
+- Akun: lagu yang disukai, riwayat putar, streak, dan pengaturan sekarang ikut akun Google (selain playlist). Halaman profil baru (foto, nama, username, keluar). Listen Together memakai nama profil. Perlu menjalankan `supabase/rvx_akun.sql` sekali di Supabase.
+- Impor playlist wajib cocok penyanyinya; cover, live, dan remix tidak lagi ikut masuk, dan lagu yang tidak ketemu disebutkan
+- Api streak bergerak
+- Ikon baru bergaya iOS (Ionicons)
+- Terjemahan: ada layanan cadangan saat Google menolak (429)
+- Lirik tidak lagi tertinggal sesaat setelah app dibuka kembali
+- Perintah play otomatis dari headset diabaikan kalau sudah lama dijeda
+- Terjemahan ikut efek nyala per kata (ukuran lebih kecil) di lirik per kata
+- Keterangan terjemahan pindah ke atas lirik, bisa diketuk buat coba lagi
+- Chord berhenti dihitung saat app di latar belakang, biar hemat baterai
 - Update dipasang lewat layar pemasang bawaan HP (ada progress), dan ada notifikasi kalau sudah selesai
 - Popup update punya tombol Batal dan ukuran unduhan
 - Terjemahan Indonesia muncul di lirik penuh, ada tombol nyala/mati dan keterangan kalau gagal

@@ -203,9 +203,7 @@ import simpmusic.composeapp.generated.resources.reload
 import simpmusic.composeapp.generated.resources.remove_from_playlist
 import simpmusic.composeapp.generated.resources.sort_by
 import simpmusic.composeapp.generated.resources.suggest
-import simpmusic.composeapp.generated.resources.sync_playlist_warning
 import simpmusic.composeapp.generated.resources.synced_playlist_cannot_change_order
-import simpmusic.composeapp.generated.resources.unsync_playlist_warning
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.yes
 import simpmusic.composeapp.generated.resources.your_playlist
@@ -286,8 +284,6 @@ fun LocalPlaylistScreen(
 
     val suggestedTracks by viewModel.uiState.map { it.suggestions?.songs ?: emptyList() }.collectAsState(initial = emptyList())
     val suggestionsLoading by viewModel.loading.collectAsStateWithLifecycle()
-    var showSyncAlertDialog by rememberSaveable { mutableStateOf(false) }
-    var showUnsyncAlertDialog by rememberSaveable { mutableStateOf(false) }
     var firstTimeGetLocalPlaylist by rememberSaveable {
         mutableStateOf(false)
     }
@@ -1526,7 +1522,6 @@ fun LocalPlaylistScreen(
             isBottomSheetVisible = playlistBottomSheetShow,
             onDismiss = { playlistBottomSheetShow = false },
             title = uiState.title,
-            ytPlaylistId = uiState.ytPlaylistId,
             onEditTitle =
                 { newTitle ->
                     viewModel.updatePlaylistTitle(newTitle, uiState.id)
@@ -1538,69 +1533,9 @@ fun LocalPlaylistScreen(
             onAddToQueue = {
                 viewModel.addAllToQueue()
             },
-            onSync = {
-                if (uiState.syncState == LocalPlaylistEntity.YouTubeSyncState.Synced) {
-                    showUnsyncAlertDialog = true
-                } else {
-                    showSyncAlertDialog = true
-                }
-            },
-            onUpdatePlaylist = {
-                viewModel.updateListTrackSynced(uiState.id)
-            },
             onDelete = {
                 viewModel.deletePlaylist(uiState.id)
                 navController.navigateUp()
-            },
-        )
-    }
-    if (showSyncAlertDialog) {
-        AlertDialog(
-            containerColor = rememberSurfaceDarkColors().container,
-            titleContentColor = rememberSurfaceDarkColors().content,
-            textContentColor = rememberSurfaceDarkColors().content,
-            title = { Text(text = stringResource(Res.string.warning)) },
-            text = { Text(text = stringResource(Res.string.sync_playlist_warning)) },
-            onDismissRequest = { showSyncAlertDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.syncPlaylistWithYouTubePlaylist(uiState.id)
-                    showSyncAlertDialog = false
-                }) {
-                    Text(text = stringResource(Res.string.yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showSyncAlertDialog = false
-                }) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
-            },
-        )
-    }
-    if (showUnsyncAlertDialog) {
-        AlertDialog(
-            containerColor = rememberSurfaceDarkColors().container,
-            titleContentColor = rememberSurfaceDarkColors().content,
-            textContentColor = rememberSurfaceDarkColors().content,
-            title = { Text(text = stringResource(Res.string.warning)) },
-            text = { Text(text = stringResource(Res.string.unsync_playlist_warning)) },
-            onDismissRequest = { showUnsyncAlertDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.unsyncPlaylistWithYouTubePlaylist(uiState.id)
-                    showUnsyncAlertDialog = false
-                }) {
-                    Text(text = stringResource(Res.string.yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showUnsyncAlertDialog = false
-                }) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
             },
         )
     }

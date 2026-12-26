@@ -632,7 +632,8 @@ fun LyricsView(
                     }
                 // A line that needs no translation comes back blank.
                 val translatedWords = translatedText?.takeIf { it.isNotBlank() }
-                val showChords = chordsOn && index == currentLineIndex && !isInterlude
+                // Before the first line is sung the chords sit under that first line.
+                val showChords = chordsOn && index == currentLineIndex.coerceAtLeast(0) && !isInterlude
 
                 line?.words?.let { words ->
                     // Signed distance from the line being sung. The shell is the only place that
@@ -1104,8 +1105,12 @@ fun RichSyncLyricsLineItem(
             )
         }
 
-        // Translated lyrics (line-level, no word sync)
-        if (translatedWords != null) {
+        // The translation has no timings of its own, so the line's time is shared out by word length and the
+        // same wipe runs over it. Only the sung line pays for this; every other line is plain text.
+        val subSize = translatedStyleOverride?.fontSize
+        if (translatedWords != null && isCurrent && subSize != null) {
+            RvxSweptTranslation(translatedWords, parsedLine, subSize, currentTimeMs, playhead, glow, pendingColorOverride)
+        } else if (translatedWords != null) {
             LyricText(
                 text = translatedWords,
                 alignmentText = originalWords,
@@ -1116,6 +1121,55 @@ fun RichSyncLyricsLineItem(
         }
 
         Spacer(modifier = Modifier.height(customPadding))
+    }
+}
+
+@Composable
+private fun RvxSweptTranslation(
+    text: String,
+    original: ParsedRichSyncLine,
+    fontSize: TextUnit,
+    currentTimeMs: Long,
+    playhead: State<Long>,
+    glow: Shadow?,
+    pendingColor: Color?,
+) {
+    val words = remember(text) { text.split(' ').filter { it.isNotBlank() } }
+    val start = original.words.firstOrNull()?.startTimeMs ?: original.lineStartTimeMs
+    val lastStart = original.words.lastOrNull()?.startTimeMs ?: start
+    val end =
+        original.lineEndTimeMs.takeIf { it != Long.MAX_VALUE && it > lastStart }
+            ?: (lastStart + 800L)
+    val starts =
+        remember(words, start, end) {
+            val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
+            var before = 0
+            words.map { word ->
+                val at = start + (end - start) * before / total
+                before += word.length + 1
+                at
+            }
+        }
+    val current by remember(starts) { derivedStateOf { starts.indexOfLast { it <= playhead.value } } }
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        words.forEachIndexed { index, word ->
+            AnimatedWord(
+                word = word,
+                lineDirection = LayoutDirection.Ltr,
+                wordIndex = index,
+                wordStartTimeMs = starts[index],
+                wordEndTimeMs = starts.getOrNull(index + 1) ?: end,
+                currentTimeMs = currentTimeMs,
+                playheadMs = playhead,
+                isActive = index == current,
+                isPast = index < current,
+                isCurrent = true,
+                customFontSize = fontSize,
+                glow = glow,
+                isLastWord = index == words.lastIndex,
+                pendingColorOverride = pendingColor,
+            )
+        }
     }
 }
 

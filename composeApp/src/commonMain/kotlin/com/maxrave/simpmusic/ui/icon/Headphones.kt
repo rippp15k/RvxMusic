@@ -1,80 +1,26 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Headphones: ImageVector
-  get() {
-    if (_Headphones != null) {
-      return _Headphones!!
-    }
-    _Headphones =
-      ImageVector.Builder(
-          name = "Headphones",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(7f, 21f)
-            horizontalLineTo(5f)
-            quadTo(4.18f, 21f, 3.59f, 20.41f)
-            reflectiveQuadTo(3f, 19f)
-            verticalLineTo(12f)
-            quadTo(3f, 10.13f, 3.71f, 8.49f)
-            reflectiveQuadTo(5.64f, 5.64f)
-            quadTo(6.85f, 4.42f, 8.49f, 3.71f)
-            reflectiveQuadTo(12f, 3f)
-            reflectiveQuadToRelative(3.51f, 0.71f)
-            reflectiveQuadToRelative(2.85f, 1.93f)
-            reflectiveQuadToRelative(1.93f, 2.85f)
-            reflectiveQuadTo(21f, 12f)
-            verticalLineToRelative(7f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            reflectiveQuadTo(19f, 21f)
-            horizontalLineTo(17f)
-            quadToRelative(-0.82f, 0f, -1.41f, -0.59f)
-            reflectiveQuadTo(15f, 19f)
-            verticalLineTo(15f)
-            quadToRelative(0f, -0.83f, 0.59f, -1.41f)
-            reflectiveQuadTo(17f, 13f)
-            horizontalLineToRelative(2f)
-            verticalLineTo(12f)
-            quadTo(19f, 9.07f, 16.96f, 7.04f)
-            reflectiveQuadTo(12f, 5f)
-            quadTo(9.08f, 5f, 7.04f, 7.04f)
-            reflectiveQuadTo(5f, 12f)
-            verticalLineToRelative(1f)
-            horizontalLineTo(7f)
-            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
-            quadTo(9f, 14.18f, 9f, 15f)
-            verticalLineToRelative(4f)
-            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
-            quadTo(7.83f, 21f, 7f, 21f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Headphones!!
-  }
+// Ionicons "headset", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedHeadphones: ImageVector? = null
 
-private var _Headphones: ImageVector? = null
+val SimpIcons.Headphones: ImageVector
+    get() =
+        cachedHeadphones ?: ImageVector
+            .Builder(
+                name = "Headphones",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M411.16,97.46C368.43,55.86,311.88,32,256,32S143.57,55.86,100.84,97.46C56.45,140.67,32,197,32,256c0,26.67,8.75,61.09,32.88,125.55S137,473,157.27,477.41c5.81,1.27,12.62,2.59,18.73,2.59a60.06,60.06,0,0,0,30-8l14-8c15.07-8.82,19.47-28.13,10.8-43.35L143.88,268.08a31.73,31.73,0,0,0-43.57-11.76l-13.69,8a56.49,56.49,0,0,0-14,11.59,4,4,0,0,1-7-2A114.68,114.68,0,0,1,64,256c0-50.31,21-98.48,59.16-135.61C160,84.55,208.39,64,256,64s96,20.55,132.84,56.39C427,157.52,448,205.69,448,256a114.68,114.68,0,0,1-1.68,17.91,4,4,0,0,1-7,2,56.49,56.49,0,0,0-14-11.59l-13.69-8a31.73,31.73,0,0,0-43.57,11.76L281.2,420.65c-8.67,15.22-4.27,34.53,10.8,43.35l14,8a60.06,60.06,0,0,0,30,8c6.11,0,12.92-1.32,18.73-2.59C375,473,423,446,447.12,381.55S480,282.67,480,256C480,197,455.55,140.67,411.16,97.46Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedHeadphones = it }

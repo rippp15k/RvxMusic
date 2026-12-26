@@ -167,3 +167,7 @@ The local output is unsigned.
 Licensed under [GPL-3.0](LICENSE). If you distribute the APK, you must also make the corresponding source code available.
 
 RvxMusic does not host any music or video. Content comes from third-party services and belongs to its owners. You are responsible for following their terms of service and the laws where you live.
+
+## Ikon
+
+Sebagian ikon memakai [Ionicons](https://github.com/ionic-team/ionicons), lisensi MIT, Copyright (c) 2015-present Ionic. Teks lisensi: `licenses/IONICONS.txt`.

@@ -64,6 +64,19 @@ class ListenTogetherViewModel(
     private val _displayName = MutableStateFlow("")
     val displayName: StateFlow<String> = _displayName.asStateFlow()
 
+    init {
+        // A signed-in listener joins rooms under their profile name unless they type another.
+        viewModelScope.launch {
+            var filled = ""
+            com.maxrave.simpmusic.RvxAccount.name.collect { name ->
+                if (!name.isNullOrBlank() && (_displayName.value.isBlank() || _displayName.value == filled)) {
+                    filled = name.take(MAX_USERNAME_LENGTH)
+                    _displayName.value = filled
+                }
+            }
+        }
+    }
+
     private val _roomCodeInput = MutableStateFlow("")
     val roomCodeInput: StateFlow<String> = _roomCodeInput.asStateFlow()
 

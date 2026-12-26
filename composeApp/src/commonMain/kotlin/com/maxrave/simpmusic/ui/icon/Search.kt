@@ -1,72 +1,26 @@
 package com.maxrave.simpmusic.ui.icon
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-@Suppress("CheckReturnValue")
-val SimpIcons.Search: ImageVector
-  get() {
-    if (_Search != null) {
-      return _Search!!
-    }
-    _Search =
-      ImageVector.Builder(
-          name = "Search",
-          defaultWidth = 24.dp,
-          defaultHeight = 24.dp,
-          viewportWidth = 24f,
-          viewportHeight = 24f,
-        )
-        .apply {
-          path(
-            fill = SolidColor(Color.Black),
-            fillAlpha = 1f,
-            stroke = null,
-            strokeAlpha = 1f,
-            strokeLineWidth = 1f,
-            strokeLineCap = StrokeCap.Butt,
-            strokeLineJoin = StrokeJoin.Bevel,
-            strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
-          ) {
-            moveTo(9.5f, 16f)
-            quadTo(6.78f, 16f, 4.89f, 14.11f)
-            quadTo(3f, 12.23f, 3f, 9.5f)
-            quadTo(3f, 6.77f, 4.89f, 4.89f)
-            reflectiveQuadTo(9.5f, 3f)
-            reflectiveQuadToRelative(4.61f, 1.89f)
-            reflectiveQuadTo(16f, 9.5f)
-            quadToRelative(0f, 1.1f, -0.35f, 2.07f)
-            reflectiveQuadTo(14.7f, 13.3f)
-            lineToRelative(5.6f, 5.6f)
-            quadToRelative(0.28f, 0.28f, 0.28f, 0.7f)
-            quadToRelative(0f, 0.42f, -0.28f, 0.7f)
-            quadToRelative(-0.27f, 0.27f, -0.7f, 0.27f)
-            reflectiveQuadTo(18.9f, 20.3f)
-            lineTo(13.3f, 14.7f)
-            quadToRelative(-0.75f, 0.6f, -1.72f, 0.95f)
-            reflectiveQuadTo(9.5f, 16f)
-            close()
-            moveToRelative(0f, -2f)
-            quadToRelative(1.88f, 0f, 3.19f, -1.31f)
-            reflectiveQuadTo(14f, 9.5f)
-            reflectiveQuadTo(12.69f, 6.31f)
-            reflectiveQuadTo(9.5f, 5f)
-            reflectiveQuadTo(6.31f, 6.31f)
-            reflectiveQuadTo(5f, 9.5f)
-            reflectiveQuadToRelative(1.31f, 3.19f)
-            reflectiveQuadTo(9.5f, 14f)
-            close()
-          }
-        }
-        .buildSimpIcon()
-    return _Search!!
-  }
+// Ionicons "search", MIT License, Copyright (c) 2015-present Ionic.
+private var cachedSearch: ImageVector? = null
 
-private var _Search: ImageVector? = null
+val SimpIcons.Search: ImageVector
+    get() =
+        cachedSearch ?: ImageVector
+            .Builder(
+                name = "Search",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 512f,
+                viewportHeight = 512f,
+            ).apply {
+                addPath(pathData = addPathNodes("M456.69,421.39,362.6,327.3a173.81,173.81,0,0,0,34.84-104.58C397.44,126.38,319.06,48,222.72,48S48,126.38,48,222.72s78.38,174.72,174.72,174.72A173.81,173.81,0,0,0,327.3,362.6l94.09,94.09a25,25,0,0,0,35.3-35.3ZM97.92,222.72a124.8,124.8,0,1,1,124.8,124.8A124.95,124.95,0,0,1,97.92,222.72Z"), fill = SolidColor(Color.Black))
+            }.build()
+            .also { cachedSearch = it }

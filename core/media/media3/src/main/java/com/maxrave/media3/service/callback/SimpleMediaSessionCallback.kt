@@ -1,5 +1,7 @@
 package com.maxrave.media3.service.callback
 
+import android.content.Intent
+import android.view.KeyEvent
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -109,6 +111,27 @@ internal class SimpleMediaSessionCallback(
     @Volatile
     private var searchingQuery: String? = null
     private val listHomeItem = mutableListOf<HomeItem>()
+
+    /**
+     * Earbuds and headsets send a bare "play" by themselves when they reconnect or go back in the ear.
+     * Long after a pause, with the app off screen, that is ignored. The play/pause click, the
+     * notification and the app's own buttons are not affected.
+     */
+    override fun onMediaButtonEvent(
+        session: MediaSession,
+        controllerInfo: MediaSession.ControllerInfo,
+        intent: Intent,
+    ): Boolean {
+        @Suppress("DEPRECATION")
+        val key = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+        return key?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY &&
+            // An event that started the service has to be answered, or Android ends the app.
+            controllerInfo.packageName != context.packageName &&
+            !session.player.playWhenReady &&
+            session.player.mediaItemCount > 0 &&
+            System.getProperty("rvx.visible") != "1" &&
+            System.currentTimeMillis() - com.maxrave.domain.RvxPlayback.pausedAt > 2 * 60_000L
+    }
 
     override fun onConnect(
         session: MediaSession,
